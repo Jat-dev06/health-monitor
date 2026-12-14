@@ -8,9 +8,15 @@ class Languages extends ChangeNotifier {
   Languages._();
 
   String code = 'en'; // 'en' | 'si' | 'ta'
+  double textScale = 1.0; // 1.0 | 1.15 | 1.3
 
   void set(String code) {
     this.code = code;
+    notifyListeners();
+  }
+
+  void setTextScale(double scale) {
+    textScale = scale;
     notifyListeners();
   }
 

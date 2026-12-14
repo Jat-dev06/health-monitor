@@ -60,6 +60,34 @@ class VitalReading {
   );
 }
 
+class Appointment {
+  String doctor;
+  String place;
+  DateTime at;
+  String note;
+
+  Appointment({
+    required this.doctor,
+    required this.place,
+    required this.at,
+    this.note = '',
+  });
+
+  Map<String, dynamic> toJson() => {
+    'doctor': doctor,
+    'place': place,
+    'at': at.toIso8601String(),
+    'note': note,
+  };
+
+  factory Appointment.fromJson(Map<String, dynamic> j) => Appointment(
+    doctor: j['doctor'] ?? '',
+    place: j['place'] ?? '',
+    at: DateTime.parse(j['at']),
+    note: j['note'] ?? '',
+  );
+}
+
 // ---------- Store ----------
 
 class Store {
@@ -68,9 +96,11 @@ class Store {
 
   List<Medication> meds = [];
   List<VitalReading> vitals = [];
+  List<Appointment> appointments = [];
   String emergencyName = '';
   String emergencyPhone = '';
   String lang = 'en';
+  double textScale = 1.0;
 
   Future<void> load() async {
     final sp = await SharedPreferences.getInstance();
@@ -85,6 +115,12 @@ class Store {
     emergencyName = sp.getString('emergencyName') ?? '';
     emergencyPhone = sp.getString('emergencyPhone') ?? '';
     lang = sp.getString('lang') ?? 'en';
+    appointments =
+        (jsonDecode(sp.getString('appointments') ?? '[]') as List)
+            .map((e) => Appointment.fromJson(e))
+            .toList();
+    appointments.sort((a, b) => a.at.compareTo(b.at));
+    textScale = sp.getDouble('textScale') ?? 1.0;
     await _resetDailyIfNeeded(sp);
   }
 
@@ -126,6 +162,19 @@ class Store {
   Future<void> saveLang() async {
     final sp = await SharedPreferences.getInstance();
     await sp.setString('lang', lang);
+  }
+
+  Future<void> saveTextScale() async {
+    final sp = await SharedPreferences.getInstance();
+    await sp.setDouble('textScale', textScale);
+  }
+
+  Future<void> saveAppointments() async {
+    final sp = await SharedPreferences.getInstance();
+    await sp.setString(
+      'appointments',
+      jsonEncode(appointments.map((a) => a.toJson()).toList()),
+    );
   }
 }
 

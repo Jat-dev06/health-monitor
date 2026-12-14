@@ -10,6 +10,7 @@ import 'l10n.dart';
 const kPrimary = Color(0xFF0F6B5C); // deep teal — medicines, general
 const kInfo = Color(0xFF23527C); // deep navy — vitals & data
 const kEmergency = Color(0xFFB3261E); // emergency red only
+const kAubergine = Color(0xFF6D4A7C); // muted plum — appointments
 
 // Neutrals
 const kBg = Color(0xFFF5F6F8);
