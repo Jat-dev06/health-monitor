@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:health_monitor/appointments.dart';
+import 'package:health_monitor/emergency.dart';
+import 'package:health_monitor/l10n.dart';
 import 'package:health_monitor/main.dart';
+import 'package:health_monitor/meds.dart';
 import 'package:health_monitor/store.dart';
 import 'package:health_monitor/vitals.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -12,25 +15,39 @@ void main() {
     final store = Store.instance;
     store.meds = [];
     store.vitals = [];
+    store.appointments = [];
     store.emergencyName = '';
     store.emergencyPhone = '';
+    store.emergencyServiceNumber = '911';
+    store.bloodType = '';
+    store.allergies = '';
+    store.conditions = '';
+    store.lang = 'en';
+    store.textScale = 1.0;
+    Languages.instance.code = 'en';
+    Languages.instance.textScale = 1.0;
   });
 
-  testWidgets('home screen shows the three big buttons', (tester) async {
+  testWidgets('home screen shows the four big buttons', (tester) async {
     await tester.pumpWidget(const HealthMonitorApp());
     await tester.pumpAndSettle();
     expect(find.text('My Medicines'), findsOneWidget);
     expect(find.text('My Numbers'), findsOneWidget);
+    expect(find.text('My Appointments'), findsOneWidget);
     expect(find.text('Get Help'), findsOneWidget);
   });
 
-  testWidgets('blood pressure recorder changes value with + and saves',
-      (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: VitalsRecorderPage(type: 'bp')));
+  testWidgets('blood pressure recorder changes value with + and saves', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: VitalsRecorderPage(type: 'bp')),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('120'), findsOneWidget);
     expect(find.text('80'), findsOneWidget);
+    expect(find.text('Normal'), findsOneWidget);
 
     // Tap + on the top number 4 times: 120 + 4*5 = 140
     await tester.tap(find.byIcon(Icons.add).first);
@@ -39,6 +56,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.add).first);
     await tester.pump();
     expect(find.text('140'), findsOneWidget);
+    expect(find.text('High — check with doctor'), findsOneWidget);
 
     // Tap + on the bottom number: 80 + 5 = 85
     await tester.tap(find.byIcon(Icons.add).last);
@@ -54,8 +72,9 @@ void main() {
     expect(Store.instance.vitals.first.value2, 85);
   });
 
-  testWidgets('medication can be marked taken and resets are isolated',
-      (tester) async {
+  testWidgets('medication can be marked taken and resets are isolated', (
+    tester,
+  ) async {
     final med = Medication(
       name: 'Aspirin',
       dosage: '1 pill',
@@ -77,7 +96,123 @@ void main() {
     expect(med.takenToday['Night'], isNot(true));
   });
 
-  testWidgets('appointments show on screen and sort by date', (tester) async {
+  testWidgets('adding first medicine from empty state updates screen immediately', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const MaterialApp(home: MedsPage()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('No medicines yet'), findsOneWidget);
+
+    await tester.tap(find.text('Add a medicine'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Medicine name'),
+      'Metformin',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'How much? (e.g. 1 pill)'),
+      '1 tablet',
+    );
+    await tester.tap(find.text('After food'));
+    await tester.tap(find.textContaining('Morning'));
+    await tester.pump();
+
+    await tester.tap(find.text('Save medicine'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('No medicines yet'), findsNothing);
+    expect(find.text('Metformin'), findsOneWidget);
+    expect(find.text('After food'), findsOneWidget);
+  });
+
+  testWidgets('medicine can be edited and deleted with confirmation', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    Store.instance.meds.add(
+      Medication(name: 'Aspirin', dosage: '1 pill', times: ['Morning']),
+    );
+    await tester.pumpWidget(const MaterialApp(home: MedsPage()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Medicine name'),
+      'Aspirin Low Dose',
+    );
+    await tester.tap(find.text('Save medicine'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Aspirin Low Dose'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Delete medicine'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete medicine'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete Aspirin Low Dose?'), findsOneWidget);
+
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(Store.instance.meds, isEmpty);
+    expect(find.text('No medicines yet'), findsOneWidget);
+  });
+
+  testWidgets('vitals screen filters readings and deletes with confirmation', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final now = DateTime.now();
+    Store.instance.vitals.addAll([
+      VitalReading(type: 'bp', value1: 120, value2: 80, at: now),
+      VitalReading(type: 'sugar', value1: 190, at: now, note: 'After meal'),
+    ]);
+
+    await tester.pumpWidget(const MaterialApp(home: VitalsPage()));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Blood sugar: 190'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Blood pressure: 120/80'), findsOneWidget);
+    expect(find.text('Blood sugar: 190'), findsOneWidget);
+
+    await tester.tap(find.text('Sugar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Blood pressure: 120/80'), findsNothing);
+    expect(find.text('Blood sugar: 190'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.delete_outline).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+
+    expect(Store.instance.vitals.length, 1);
+    expect(Store.instance.vitals.first.type, 'bp');
+  });
+
+  testWidgets('appointments show on screen, sort by date, and can be edited', (
+    tester,
+  ) async {
     final later = Appointment(
       doctor: 'Dr. Silva',
       place: 'Kandy Clinic',
@@ -100,5 +235,121 @@ void main() {
     final pereraY = tester.getCenter(find.text('Dr. Perera')).dy;
     final silvaY = tester.getCenter(find.text('Dr. Silva')).dy;
     expect(pereraY < silvaY, isTrue);
+
+    // Tap Dr. Perera to open dialog and edit
+    await tester.tap(find.text('Dr. Perera'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Doctor name'),
+      'Dr. Perera (Cardio)',
+    );
+    await tester.ensureVisible(find.text('Save visit'));
+    await tester.tap(find.text('Save visit'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Dr. Perera (Cardio)'), findsOneWidget);
+  });
+
+  testWidgets('emergency health card saves blood type and allergies', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const MaterialApp(home: EmergencyPage()));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(find.text('Edit info'), 200);
+    await tester.ensureVisible(find.text('Edit info'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit info'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('O+'));
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Allergies (e.g. Penicillin, none)'),
+      'Penicillin',
+    );
+    await tester.tap(find.text('Save health card'));
+    await tester.pumpAndSettle();
+
+    expect(Store.instance.bloodType, 'O+');
+    expect(Store.instance.allergies, 'Penicillin');
+    expect(find.textContaining('Penicillin'), findsOneWidget);
+  });
+
+  test('checkDayRollover clears takenToday only when calendar day changes', () async {
+    final med = Medication(
+      name: 'Aspirin',
+      dosage: '1 pill',
+      times: ['Morning'],
+      takenToday: {'Morning': true},
+    );
+    Store.instance.meds = [med];
+
+    final day1 = DateTime(2026, 12, 14, 22, 0);
+    final rolled1 = await Store.instance.checkDayRollover(now: day1);
+    expect(rolled1, isTrue);
+    // Initial call records day1 and resets from empty lastDay.
+    med.takenToday['Morning'] = true;
+
+    final sameDayLater = DateTime(2026, 12, 14, 23, 55);
+    final rolledSame = await Store.instance.checkDayRollover(now: sameDayLater);
+    expect(rolledSame, isFalse);
+    expect(med.takenToday['Morning'], isTrue);
+
+    final nextDay = DateTime(2026, 12, 15, 7, 0);
+    final rolledNext = await Store.instance.checkDayRollover(now: nextDay);
+    expect(rolledNext, isTrue);
+    expect(med.takenToday, isEmpty);
+  });
+
+  testWidgets('all screens render without overflow at extra large text scale', (
+    tester,
+  ) async {
+    Languages.instance.setTextScale(1.3);
+    Store.instance.textScale = 1.3;
+    Store.instance.meds.add(
+      Medication(
+        name: 'Metformin',
+        dosage: '1 tablet',
+        note: 'After food',
+        times: ['Morning', 'Night'],
+      ),
+    );
+    Store.instance.appointments.add(
+      Appointment(
+        doctor: 'Dr. Perera',
+        place: 'Colombo General Hospital',
+        at: DateTime.now().add(const Duration(hours: 5)),
+        note: 'Bring blood test report',
+      ),
+    );
+    Store.instance.vitals.add(
+      VitalReading(type: 'bp', value1: 135, value2: 85, at: DateTime.now()),
+    );
+
+    await tester.pumpWidget(const HealthMonitorApp());
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    for (final label in [
+      'My Medicines',
+      'My Numbers',
+      'My Appointments',
+      'Get Help',
+    ]) {
+      await tester.scrollUntilVisible(find.text(label), 200);
+      await tester.ensureVisible(find.text(label));
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byIcon(Icons.arrow_back));
+      await tester.pumpAndSettle();
+    }
   });
 }

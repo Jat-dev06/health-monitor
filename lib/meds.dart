@@ -17,21 +17,88 @@ class _MedsPageState extends State<MedsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final activeSlot = currentDaySlot();
+    final dueNowMeds = store.meds
+        .where((m) => m.times.contains(activeSlot) && m.takenToday[activeSlot] != true)
+        .toList();
+    final totalDoses = store.meds.fold<int>(0, (s, m) => s + m.times.length);
+    var takenDoses = 0;
+    for (final m in store.meds) {
+      for (final slot in m.times) {
+        if (m.takenToday[slot] == true) takenDoses++;
+      }
+    }
+
     return BigPage(
       title: t('My Medicines', 'මගේ ඖෂධ', 'என் மருந்துகள்'),
       color: kPrimary,
       body: store.meds.isEmpty
-          ? const EmptyMeds()
+          ? EmptyMeds(onAdded: () => setState(() {}))
           : ListView(
               padding: const EdgeInsets.all(20),
               children: [
+                if (totalDoses > 0) ...[
+                  _MedsProgressCard(
+                    taken: takenDoses,
+                    total: totalDoses,
+                    activeSlot: activeSlot,
+                  ),
+                  const SizedBox(height: 16),
+                ],
+                if (dueNowMeds.length >= 2)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: () {
+                          tapFeedback();
+                          for (final m in dueNowMeds) {
+                            m.takenToday[activeSlot] = true;
+                          }
+                          store.saveMeds();
+                          setState(() {});
+                        },
+                        icon: const Icon(Icons.done_all_rounded, size: 28),
+                        label: Text(
+                          t(
+                            'Mark all ${slotLabel(activeSlot)} pills taken (${dueNowMeds.length})',
+                            '${slotLabel(activeSlot)} ඖෂධ සියල්ල ගත් බව සලකුණු කරන්න (${dueNowMeds.length})',
+                            '${slotLabel(activeSlot)} மருந்துகள் அனைத்தும் எடுத்ததாக குறி (${dueNowMeds.length})',
+                          ),
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: kPrimary,
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 16,
+                            horizontal: 18,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 for (final med in store.meds)
                   MedCard(
                     med: med,
+                    activeSlot: activeSlot,
                     onChanged: () => setState(() {}),
+                    onEdit: () => _showMedSheet(
+                      context,
+                      existing: med,
+                      onSaved: () => setState(() {}),
+                    ),
                   ),
                 const SizedBox(height: 12),
-                _AddMedButton(onAdded: () => setState(() {})),
+                _AddMedButton(
+                  onPressed: () => _showMedSheet(
+                    context,
+                    onSaved: () => setState(() {}),
+                  ),
+                ),
               ],
             ),
     );
@@ -39,18 +106,23 @@ class _MedsPageState extends State<MedsPage> {
 }
 
 class EmptyMeds extends StatelessWidget {
-  const EmptyMeds({super.key});
+  final VoidCallback onAdded;
+
+  const EmptyMeds({super.key, required this.onAdded});
 
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.medication_rounded, size: 90, color: kPrimary),
-            const SizedBox(height: 20),
+            const EmptyStateIcon(
+              icon: Icons.medication_rounded,
+              color: kPrimary,
+            ),
+            const SizedBox(height: 24),
             Text(
               t('No medicines yet', 'තවම ඖෂධ නැත', 'இன்னும் மருந்துகள் இல்லை'),
               style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
@@ -59,14 +131,16 @@ class EmptyMeds extends StatelessWidget {
             Text(
               t(
                 'Ask a family member to add\nyour medicines here.',
-                'ඔබේ ඖෂධ මෙහි එකතු කිරීමට\nපවුලේ සාමාජිකයෙකුගෙන් කරන්න.',
+                'ඔබේ ඖෂධ මෙහි එකතු කිරීමට\nපවුලේ සාමාජිකයෙකුගෙන් ඉල්ලන්න.',
                 'உங்கள் மருந்துகளை இங்கே\nசேர்க்க குடும்பத்தினரிடம் கேளுங்கள்.',
               ),
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 20, color: kTextDim),
             ),
             const SizedBox(height: 30),
-            _AddMedButton(onAdded: () {}),
+            _AddMedButton(
+              onPressed: () => _showMedSheet(context, onSaved: onAdded),
+            ),
           ],
         ),
       ),
@@ -76,38 +150,101 @@ class EmptyMeds extends StatelessWidget {
 
 class MedCard extends StatelessWidget {
   final Medication med;
+  final String activeSlot;
   final VoidCallback onChanged;
+  final VoidCallback onEdit;
 
-  const MedCard({super.key, required this.med, required this.onChanged});
+  const MedCard({
+    super.key,
+    required this.med,
+    required this.activeSlot,
+    required this.onChanged,
+    required this.onEdit,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final orderedSlots = [
+      for (final s in daySlots)
+        if (med.times.contains(s)) s,
+    ];
+    final allTaken =
+        orderedSlots.isNotEmpty &&
+        orderedSlots.every((s) => med.takenToday[s] == true);
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: ContentCard(
+        borderColor: allTaken ? const Color(0xFFBFDCD5) : null,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              med.name,
-              style: const TextStyle(
-                fontSize: 25,
-                fontWeight: FontWeight.w700,
-                color: kText,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              med.dosage,
-              style: const TextStyle(fontSize: 19, color: kTextDim),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        med.name,
+                        style: const TextStyle(
+                          fontSize: 25,
+                          fontWeight: FontWeight.w700,
+                          color: kText,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        med.dosage,
+                        style: const TextStyle(fontSize: 19, color: kTextDim),
+                      ),
+                      if (med.note.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.info_outline_rounded,
+                              size: 18,
+                              color: kPrimary,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                med.note,
+                                style: const TextStyle(
+                                  fontSize: 17,
+                                  color: kPrimary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                IconButton(
+                  onPressed: onEdit,
+                  icon: const Icon(Icons.edit_outlined, size: 28),
+                  color: kTextDim,
+                  tooltip: t('Edit medicine', 'ඖෂධය වෙනස් කරන්න', 'மருந்தை திருத்து'),
+                ),
+              ],
             ),
             const SizedBox(height: 16),
             Wrap(
               spacing: 12,
               runSpacing: 12,
               children: [
-                for (final slot in med.times)
-                  _SlotButton(med: med, slot: slot, onChanged: onChanged),
+                for (final slot in orderedSlots)
+                  _SlotButton(
+                    med: med,
+                    slot: slot,
+                    isDueNow: slot == activeSlot && med.takenToday[slot] != true,
+                    onChanged: onChanged,
+                  ),
               ],
             ),
           ],
@@ -120,11 +257,13 @@ class MedCard extends StatelessWidget {
 class _SlotButton extends StatelessWidget {
   final Medication med;
   final String slot;
+  final bool isDueNow;
   final VoidCallback onChanged;
 
   const _SlotButton({
     required this.med,
     required this.slot,
+    required this.isDueNow,
     required this.onChanged,
   });
 
@@ -132,28 +271,48 @@ class _SlotButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final taken = med.takenToday[slot] == true;
     final label = slotLabel(slot);
+    final borderColor = taken
+        ? kPrimary
+        : isDueNow
+        ? kWarning
+        : kBorder;
+    final bgColor = taken
+        ? tintOf(kPrimary)
+        : isDueNow
+        ? tintOf(kWarning)
+        : Colors.white;
+
     return OutlinedButton.icon(
       onPressed: () {
+        tapFeedback();
         med.takenToday[slot] = !taken;
         Store.instance.saveMeds();
         onChanged();
       },
       icon: Icon(
-        taken ? Icons.check_circle : Icons.circle_outlined,
-        size: 28,
-        color: taken ? kPrimary : kTextDim,
+        taken ? Icons.check_circle : slotIcon(slot),
+        size: 26,
+        color: taken
+            ? kPrimary
+            : isDueNow
+            ? kWarning
+            : kTextDim,
       ),
       label: Text(
         label,
         style: TextStyle(
           fontSize: 21,
           fontWeight: FontWeight.w700,
-          color: taken ? kPrimary : kText,
+          color: taken
+              ? kPrimary
+              : isDueNow
+              ? kWarning
+              : kText,
         ),
       ),
       style: OutlinedButton.styleFrom(
-        backgroundColor: taken ? tintOf(kPrimary) : Colors.white,
-        side: BorderSide(color: taken ? kPrimary : kBorder, width: 1.5),
+        backgroundColor: bgColor,
+        side: BorderSide(color: borderColor, width: isDueNow && !taken ? 2 : 1.5),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       ),
     );
@@ -161,16 +320,16 @@ class _SlotButton extends StatelessWidget {
 }
 
 class _AddMedButton extends StatelessWidget {
-  final VoidCallback onAdded;
+  final VoidCallback onPressed;
 
-  const _AddMedButton({required this.onAdded});
+  const _AddMedButton({required this.onPressed});
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       width: double.infinity,
       child: FilledButton.icon(
-        onPressed: () => _showAddDialog(context),
+        onPressed: onPressed,
         icon: const Icon(Icons.add, size: 32),
         label: Text(
           t('Add a medicine', 'ඖෂධයක් එකතු කරන්න', 'மருந்து சேர்'),
@@ -183,133 +342,298 @@ class _AddMedButton extends StatelessWidget {
       ),
     );
   }
+}
 
-  void _showAddDialog(BuildContext context) {
-    final nameCtrl = TextEditingController();
-    final doseCtrl = TextEditingController();
-    final selected = <String>{};
+class _MedsProgressCard extends StatelessWidget {
+  final int taken;
+  final int total;
+  final String activeSlot;
 
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheet) => Padding(
-          padding: EdgeInsets.only(
-            left: 20,
-            right: 20,
-            top: 24,
-            bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+  const _MedsProgressCard({
+    required this.taken,
+    required this.total,
+    required this.activeSlot,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final ratio = total == 0 ? 0.0 : (taken / total).clamp(0.0, 1.0);
+    return ContentCard(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+      borderColor: taken == total ? const Color(0xFFBFDCD5) : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Text(
-                t('New medicine', 'නව ඖෂධයක්', 'புதிய மருந்து'),
-                style: const TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 20),
-              TextField(
-                controller: nameCtrl,
-                style: const TextStyle(fontSize: 22),
-                decoration: InputDecoration(
-                  labelText: t('Medicine name', 'ඖෂධයේ නම', 'மருந்தின் பெயர்'),
-                  labelStyle: const TextStyle(fontSize: 20),
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: doseCtrl,
-                style: const TextStyle(fontSize: 22),
-                decoration: InputDecoration(
-                  labelText: t(
-                    'How much? (e.g. 1 pill)',
-                    'කොපමණද? (උදා: පෙති 1)',
-                    'எவ்வளவு? (எ.கா: 1 மாத்திரை)',
+              Expanded(
+                child: Text(
+                  t(
+                    '$taken of $total taken today',
+                    'අද $taken/$total ගෙන ඇත',
+                    'இன்று $taken/$total எடுக்கப்பட்டது',
                   ),
-                  labelStyle: const TextStyle(fontSize: 20),
-                  border: const OutlineInputBorder(),
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    color: kText,
+                  ),
                 ),
               ),
-              const SizedBox(height: 20),
-              Text(
-                t('When to take it?', 'කවදාද ගන්නේ?', 'எப்போது எடுக்க வேண்டும்?'),
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: tintOf(kPrimary),
+                  borderRadius: BorderRadius.circular(10),
                 ),
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                children: [
-                  for (final slot in daySlots)
-                    FilterChip(
-                      label: Text(slotLabel(slot), style: const TextStyle(fontSize: 20)),
-                      selected: selected.contains(slot),
-                      onSelected: (v) =>
-                          setSheet(() => v ? selected.add(slot) : selected.remove(slot)),
-                      labelPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 8,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(slotIcon(activeSlot), size: 18, color: kPrimary),
+                    const SizedBox(width: 6),
+                    Text(
+                      slotLabel(activeSlot),
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: kPrimary,
                       ),
                     ),
-                ],
+                  ],
+                ),
               ),
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: () {
-                    if (nameCtrl.text.trim().isEmpty || selected.isEmpty) {
-                      showBigDialog(
-                        ctx,
-                        title: t('Almost there', 'ටිකක් ඉතුරුයි', 'இன்னும் கொஞ்சம்'),
-                        message: t(
-                          'Please write the medicine name and pick at least one time of day.',
-                          'කරුණාකර ඖෂධයේ නම ලියා දිනක වේලාවක් අඩුවෙන් එකක්වත් තෝරන්න.',
-                          'மருந்தின் பெயரை எழுதி, நாளில் ஒரு நேரத்தையாவது தேர்ந்தெடுக்கவும்.',
-                        ),
-                        color: kEmergency,
-                      );
-                      return;
-                    }
+            ],
+          ),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: LinearProgressIndicator(
+              value: ratio,
+              minHeight: 8,
+              backgroundColor: tintOf(kPrimary),
+              valueColor: const AlwaysStoppedAnimation<Color>(kPrimary),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+void _showMedSheet(
+  BuildContext context, {
+  Medication? existing,
+  required VoidCallback onSaved,
+}) {
+  final nameCtrl = TextEditingController(text: existing?.name ?? '');
+  final doseCtrl = TextEditingController(text: existing?.dosage ?? '');
+  final noteCtrl = TextEditingController(text: existing?.note ?? '');
+  final selected = <String>{...?existing?.times};
+  final quickNotes = [
+    t('After food', 'කෑමෙන් පසු', 'உணவுக்குப் பிறகு'),
+    t('Before food', 'කෑමට පෙර', 'உணவுக்கு முன்'),
+    t('With water', 'වතුර සමඟ', 'தண்ணீருடன்'),
+  ];
+
+  showBigSheet(
+    context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setSheet) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+            Text(
+              existing == null
+                  ? t('New medicine', 'නව ඖෂධයක්', 'புதிய மருந்து')
+                  : t('Edit medicine', 'ඖෂධය වෙනස් කරන්න', 'மருந்தை திருத்து'),
+              style: const TextStyle(
+                fontSize: 28,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 20),
+            TextField(
+              controller: nameCtrl,
+              style: const TextStyle(fontSize: 22),
+              decoration: InputDecoration(
+                labelText: t('Medicine name', 'ඖෂධයේ නම', 'மருந்தின் பெயர்'),
+                labelStyle: const TextStyle(fontSize: 20),
+                border: const OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: doseCtrl,
+              style: const TextStyle(fontSize: 22),
+              decoration: InputDecoration(
+                labelText: t(
+                  'How much? (e.g. 1 pill)',
+                  'කොපමණද? (උදා: පෙති 1)',
+                  'எவ்வளவு? (எ.கா: 1 மாத்திரை)',
+                ),
+                labelStyle: const TextStyle(fontSize: 20),
+                border: const OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: noteCtrl,
+              style: const TextStyle(fontSize: 21),
+              decoration: InputDecoration(
+                labelText: t(
+                  'Instructions (optional)',
+                  'උපදෙස් (අවශ්‍ය නම්)',
+                  'வழிமுறைகள் (விருப்பம்)',
+                ),
+                labelStyle: const TextStyle(fontSize: 19),
+                border: const OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final hint in quickNotes)
+                  ActionChip(
+                    label: Text(hint, style: const TextStyle(fontSize: 17)),
+                    onPressed: () => setSheet(() => noteCtrl.text = hint),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            Text(
+              t('When to take it?', 'කවදාද ගන්නේ?', 'எப்போது எடுக்க வேண்டும்?'),
+              style: const TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                for (final slot in daySlots)
+                  FilterChip(
+                    label: Text(
+                      '${slotLabel(slot)} (${slotTimeHint(slot)})',
+                      style: const TextStyle(fontSize: 18),
+                    ),
+                    selected: selected.contains(slot),
+                    onSelected: (v) =>
+                        setSheet(() => v ? selected.add(slot) : selected.remove(slot)),
+                    labelPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: () {
+                  if (nameCtrl.text.trim().isEmpty || selected.isEmpty) {
+                    showBigDialog(
+                      ctx,
+                      title: t('Almost there', 'ටිකක් ඉතුරුයි', 'இன்னும் கொஞ்சம்'),
+                      message: t(
+                        'Please write the medicine name and pick at least one time of day.',
+                        'කරුණාකර ඖෂධයේ නම ලියා දිනක වේලාවක් අඩුවෙන් එකක්වත් තෝරන්න.',
+                        'மருந்தின் பெயரை எழுதி, நாளில் ஒரு நேரத்தையாவது தேர்ந்தெடுக்கவும்.',
+                      ),
+                      color: kEmergency,
+                    );
+                    return;
+                  }
+                  final ordered = [
+                    for (final s in daySlots)
+                      if (selected.contains(s)) s,
+                  ];
+                  final dosageText = doseCtrl.text.trim().isEmpty
+                      ? t('As directed', 'නියම කළ පරිදි', 'பரிந்துரைக்கப்பட்டபடி')
+                      : doseCtrl.text.trim();
+                  final noteText = noteCtrl.text.trim();
+
+                  if (existing != null) {
+                    existing.name = nameCtrl.text.trim();
+                    existing.dosage = dosageText;
+                    existing.note = noteText;
+                    existing.times = ordered;
+                    existing.takenToday.removeWhere(
+                      (k, _) => !ordered.contains(k),
+                    );
+                  } else {
                     Store.instance.meds.add(
                       Medication(
                         name: nameCtrl.text.trim(),
-                        dosage: doseCtrl.text.trim().isEmpty
-                            ? t('As directed', 'නියම කළ පරිදි', 'பரிந்துரைக்கப்பட்டபடி')
-                            : doseCtrl.text.trim(),
-                        times: selected.toList(),
+                        dosage: dosageText,
+                        note: noteText,
+                        times: ordered,
                       ),
                     );
+                  }
+                  Store.instance.saveMeds();
+                  Notifications.instance.rescheduleAll();
+                  Navigator.pop(ctx);
+                  onSaved();
+                },
+                style: FilledButton.styleFrom(
+                  backgroundColor: kPrimary,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                ),
+                child: Text(
+                  t('Save medicine', 'ඖෂධය සුරකින්න', 'மருந்தை சேமி'),
+                  style: const TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
+            if (existing != null) ...[
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: TextButton.icon(
+                  onPressed: () async {
+                    final confirmed = await showConfirmDialog(
+                      ctx,
+                      title: t(
+                        'Delete ${existing.name}?',
+                        '${existing.name} මකන්නද?',
+                        '${existing.name} ஐ நீக்கவா?',
+                      ),
+                      message: t(
+                        'This removes the medicine and its daily reminders.',
+                        'මෙය ඖෂධය සහ එහි දිනපතා සිහිත්තම් ඉවත් කරයි.',
+                        'இது மருந்தையும் அதன் தினசரி நினைவூட்டல்களையும் நீக்கும்.',
+                      ),
+                      confirmLabel: t('Delete', 'මකන්න', 'நீக்கு'),
+                    );
+                    if (!confirmed || !ctx.mounted) return;
+                    Store.instance.meds.remove(existing);
                     Store.instance.saveMeds();
                     Notifications.instance.rescheduleAll();
                     Navigator.pop(ctx);
-                    onAdded();
+                    onSaved();
                   },
-                  style: FilledButton.styleFrom(
-                    backgroundColor: kPrimary,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                  ),
-                  child: Text(
-                    t('Save medicine', 'ඖෂධය සුරකින්න', 'மருந்தை சேமி'),
+                  icon: const Icon(Icons.delete_outline, color: kEmergency),
+                  label: Text(
+                    t('Delete medicine', 'ඖෂධය මකන්න', 'மருந்தை நீக்கு'),
                     style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w600,
+                      color: kEmergency,
                     ),
                   ),
                 ),
               ),
             ],
-          ),
-        ),
+          ],
       ),
-    );
-  }
+    ),
+  );
 }

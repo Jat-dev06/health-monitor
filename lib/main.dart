@@ -117,7 +117,46 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      Store.instance.checkDayRollover().then((changed) {
+        if (changed && mounted) setState(() {});
+      });
+    }
+  }
+
+  Future<void> _openMeds() async {
+    tapFeedback();
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const MedsPage()),
+    );
+    setState(() {});
+  }
+
+  Future<void> _openAppointments() async {
+    tapFeedback();
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const AppointmentsPage()),
+    );
+    setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     final store = Store.instance;
@@ -141,20 +180,28 @@ class _HomePageState extends State<HomePage> {
     );
 
     // Medicine progress for today.
-    final slotsNow = [
-      if (now.hour < 11) 'Morning',
-      if (now.hour >= 11 && now.hour < 15) 'Noon',
-      if (now.hour >= 15 && now.hour < 20) 'Evening',
-      if (now.hour >= 20) 'Night',
-    ];
-    final dueSlots = <String>{};
+    final activeSlot = currentDaySlot(now);
+    final activeIdx = daySlots.indexOf(activeSlot);
+    var dueNowCount = 0;
+    var missedCount = 0;
     var takenToday = 0;
+    String? nextLaterSlot;
     for (final med in store.meds) {
       for (final time in med.times) {
-        if (slotsNow.contains(time) && med.takenToday[time] != true) {
-          dueSlots.add(time);
-        } else if (med.takenToday[time] == true) {
+        final taken = med.takenToday[time] == true;
+        if (taken) {
           takenToday++;
+          continue;
+        }
+        final idx = daySlots.indexOf(time);
+        if (time == activeSlot) {
+          dueNowCount++;
+        } else if (idx != -1 && idx < activeIdx) {
+          missedCount++;
+        } else if (idx > activeIdx) {
+          if (nextLaterSlot == null || idx < daySlots.indexOf(nextLaterSlot)) {
+            nextLaterSlot = time;
+          }
         }
       }
     }
@@ -163,10 +210,19 @@ class _HomePageState extends State<HomePage> {
       (sum, m) => sum + m.times.length,
     );
 
+    // Check if there's an appointment today or tomorrow.
+    final soonAppt = store.appointments.where((a) {
+      final diff = a.at.difference(now);
+      return diff.inMinutes >= -60 && diff.inHours < 48;
+    }).firstOrNull;
+
     return Scaffold(
       backgroundColor: kBg,
       body: RefreshIndicator(
-        onRefresh: () async => setState(() {}),
+        onRefresh: () async {
+          await Store.instance.checkDayRollover();
+          if (mounted) setState(() {});
+        },
         child: ListView(
           padding: EdgeInsets.only(
             top: MediaQuery.paddingOf(context).top + 12,
@@ -179,51 +235,52 @@ class _HomePageState extends State<HomePage> {
             Row(
               children: [
                 Container(
-                  width: 44,
-                  height: 44,
+                  width: 46,
+                  height: 46,
                   decoration: BoxDecoration(
                     color: kPrimary,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                   child: const Icon(
                     Icons.health_and_safety_rounded,
                     color: Colors.white,
-                    size: 26,
+                    size: 28,
                   ),
                 ),
                 const SizedBox(width: 12),
-                const Text(
-                  'My Health',
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w800,
-                    color: kPrimary,
-                    letterSpacing: -0.3,
+                const Expanded(
+                  child: Text(
+                    'My Health',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      color: kPrimary,
+                      letterSpacing: -0.3,
+                    ),
                   ),
                 ),
-                const Spacer(),
-                IconButton(
-                  onPressed: () => _pickTextSize(context),
-                  icon: const Icon(Icons.format_size, size: 32),
-                  color: kTextDim,
+                _HeaderPillButton(
+                  icon: Icons.format_size,
                   tooltip: t('Text size', 'අකුරු ප්‍රමාණය', 'எழுத்து அளவு'),
+                  onTap: () => _pickTextSize(context),
                 ),
-                IconButton(
-                  onPressed: () => _pickLanguage(context),
-                  icon: const Icon(Icons.language, size: 34),
-                  color: kTextDim,
+                const SizedBox(width: 8),
+                _HeaderPillButton(
+                  icon: Icons.language,
                   tooltip: t('Language', 'භාෂාව', 'மொழி'),
+                  onTap: () => _pickLanguage(context),
                 ),
               ],
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 22),
             Text(
               greeting,
               style: const TextStyle(
-                fontSize: 36,
+                fontSize: 34,
                 fontWeight: FontWeight.w700,
                 color: kText,
                 letterSpacing: -0.5,
+                height: 1.2,
               ),
             ),
             const SizedBox(height: 6),
@@ -231,16 +288,36 @@ class _HomePageState extends State<HomePage> {
               DateFormat('EEEE, MMMM d').format(now),
               style: const TextStyle(fontSize: 20, color: kTextDim),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 22),
 
             // Today summary
-            if (store.meds.isNotEmpty) ...[
-              if (dueSlots.isNotEmpty)
-                _TodayAlert(count: dueSlots.length)
+            if (totalSlots > 0) ...[
+              if (dueNowCount > 0 || missedCount > 0)
+                _TodayAlert(
+                  dueNow: dueNowCount,
+                  missed: missedCount,
+                  taken: takenToday,
+                  total: totalSlots,
+                  onTap: _openMeds,
+                )
               else
-                _TodayDone(),
-              const SizedBox(height: 24),
+                _TodayDone(
+                  allDone: takenToday == totalSlots,
+                  nextSlot: nextLaterSlot,
+                  taken: takenToday,
+                  total: totalSlots,
+                  onTap: _openMeds,
+                ),
+              const SizedBox(height: 14),
             ],
+            if (soonAppt != null) ...[
+              _SoonAppointmentBanner(
+                appt: soonAppt,
+                onTap: _openAppointments,
+              ),
+              const SizedBox(height: 14),
+            ],
+            if (totalSlots > 0 || soonAppt != null) const SizedBox(height: 6),
 
             // Actions
             BigCard(
@@ -248,13 +325,7 @@ class _HomePageState extends State<HomePage> {
               title: t('My Medicines', 'මගේ ඖෂධ', 'என் மருந்துகள்'),
               subtitle: t('Take my pills', 'ඖෂධ ගන්න', 'மருந்து எடுக்க'),
               color: kPrimary,
-              onTap: () async {
-                await Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const MedsPage()),
-                );
-                setState(() {});
-              },
+              onTap: _openMeds,
             ),
             BigCard(
               icon: Icons.monitor_heart_rounded,
@@ -266,6 +337,7 @@ class _HomePageState extends State<HomePage> {
               ),
               color: kInfo,
               onTap: () async {
+                tapFeedback();
                 await Navigator.push(
                   context,
                   MaterialPageRoute(builder: (_) => const VitalsPage()),
@@ -278,39 +350,23 @@ class _HomePageState extends State<HomePage> {
               title: t('My Appointments', 'මගේ හමුවීම්', 'என் சந்திப்புகள்'),
               subtitle: _nextAppointmentLabel(store),
               color: kAubergine,
-              onTap: () async {
-                await Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const AppointmentsPage()),
-                );
-                setState(() {});
-              },
+              onTap: _openAppointments,
             ),
             BigCard(
               icon: Icons.emergency_rounded,
               title: t('Get Help', 'උදව් ලබන්න', 'உதவி பெற'),
               subtitle: t('Call for help fast', 'වේගයෙන් උදව් ලබා ගන්න', 'விரைவாக உதவி பெற'),
               color: kEmergency,
+              backgroundColor: const Color(0xFFFFF8F7),
+              borderColor: const Color(0xFFF0C0BD),
               onTap: () {
+                tapFeedback();
                 Navigator.push(
                   context,
                   MaterialPageRoute(builder: (_) => const EmergencyPage()),
                 );
               },
             ),
-            if (totalSlots > 0) ...[
-              const SizedBox(height: 8),
-              Center(
-                child: Text(
-                  t(
-                    '$takenToday of $totalSlots doses taken today',
-                    'අද දින මිට කර ඇත: $takenToday/$totalSlots',
-                    'இன்று எடுத்துள்ளது: $takenToday/$totalSlots',
-                  ),
-                  style: const TextStyle(fontSize: 16, color: kTextDim),
-                ),
-              ),
-            ],
           ],
         ),
       ),
@@ -405,6 +461,8 @@ class _HomePageState extends State<HomePage> {
                 Languages.instance.set(code);
                 Store.instance.lang = code;
                 Store.instance.saveLang();
+                Notifications.instance.rescheduleAll();
+                Notifications.instance.rescheduleAppointmentReminders();
                 Navigator.pop(ctx);
               },
               child: Padding(
@@ -441,83 +499,325 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
-/// Red-tinted card: medicines due right now.
-class _TodayAlert extends StatelessWidget {
-  final int count;
+class _HeaderPillButton extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
 
-  const _TodayAlert({required this.count});
+  const _HeaderPillButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return ContentCard(
-      borderColor: const Color(0xFFF2C6C2),
-      child: Row(
-        children: [
-          Container(
-            width: 52,
-            height: 52,
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: kCard,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: Container(
+            padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: tintOf(kEmergency),
               borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: kBorder, width: 1.2),
             ),
-            child: const Icon(
-              Icons.alarm_rounded,
-              color: kEmergency,
-              size: 30,
-            ),
+            child: Icon(icon, size: 26, color: kText),
           ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Text(
-              count == 1
-                  ? t('1 medicine to take now', 'දැන් ගත යුතු ඖෂධ 1', 'இப்போது எடுக்க வேண்டிய மருந்து 1')
-                  : t('$count medicines to take now', 'දැන් ගත යුතු ඖෂධ $count', 'இப்போது எடுக்க வேண்டிய மருந்துகள் $count'),
-              style: const TextStyle(
-                fontSize: 21,
-                fontWeight: FontWeight.w700,
-                color: kEmergency,
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
-/// Green-tinted card: everything taken today.
-class _TodayDone extends StatelessWidget {
+class _DoseProgressBar extends StatelessWidget {
+  final int taken;
+  final int total;
+  final Color color;
+
+  const _DoseProgressBar({
+    required this.taken,
+    required this.total,
+    required this.color,
+  });
+
   @override
   Widget build(BuildContext context) {
-    return ContentCard(
-      borderColor: const Color(0xFFBFDCD5),
-      child: Row(
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: tintOf(kPrimary),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: const Icon(
-              Icons.check_circle_rounded,
-              color: kPrimary,
-              size: 30,
-            ),
+    final ratio = total == 0 ? 0.0 : (taken / total).clamp(0.0, 1.0);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 12),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: LinearProgressIndicator(
+            value: ratio,
+            minHeight: 8,
+            backgroundColor: tintOf(color),
+            valueColor: AlwaysStoppedAnimation<Color>(color),
           ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Text(
-              t('All medicines taken — well done!', 'සියලු ඖෂධ ගත්තා — සුබ පැතුම්!', 'எல்லா மருந்தும் எடுத்துவிட்டீர்கள் — வாழ்த்துகள்!'),
-              style: const TextStyle(
-                fontSize: 21,
-                fontWeight: FontWeight.w700,
-                color: kPrimary,
+        ),
+        const SizedBox(height: 6),
+        Text(
+          t(
+            '$taken of $total doses taken today',
+            'අද දින ගෙන ඇත: $taken/$total',
+            'இன்று எடுத்துள்ளது: $taken/$total',
+          ),
+          style: const TextStyle(fontSize: 15, color: kTextDim),
+        ),
+      ],
+    );
+  }
+}
+
+/// Warm amber-tinted card: medicines due now or missed earlier today.
+class _TodayAlert extends StatelessWidget {
+  final int dueNow;
+  final int missed;
+  final int taken;
+  final int total;
+  final VoidCallback onTap;
+
+  const _TodayAlert({
+    required this.dueNow,
+    required this.missed,
+    required this.taken,
+    required this.total,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final String headline;
+    if (dueNow > 0) {
+      headline = dueNow == 1
+          ? t('1 medicine to take now', 'දැන් ගත යුතු ඖෂධ 1', 'இப்போது எடுக்க வேண்டிய மருந்து 1')
+          : t('$dueNow medicines to take now', 'දැන් ගත යුතු ඖෂධ $dueNow', 'இப்போது எடுக்க வேண்டிய மருந்துகள் $dueNow');
+    } else {
+      headline = missed == 1
+          ? t('1 earlier dose not checked off', 'කලින් මඟහැරුණු මාත්‍රාව 1', 'முந்தைய 1 மருந்து குறிக்கப்படவில்லை')
+          : t('$missed earlier doses not checked off', 'කලින් මඟහැරුණු මාත්‍රා $missed', 'முந்தைய $missed மருந்துகள் குறிக்கப்படவில்லை');
+    }
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(22),
+        child: ContentCard(
+          borderColor: const Color(0xFFF3D19E),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      color: tintOf(kWarning),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const Icon(
+                      Icons.alarm_rounded,
+                      color: kWarning,
+                      size: 30,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          headline,
+                          style: const TextStyle(
+                            fontSize: 21,
+                            fontWeight: FontWeight.w700,
+                            color: kWarning,
+                          ),
+                        ),
+                        if (dueNow > 0 && missed > 0)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(
+                              t(
+                                '+ $missed from earlier today',
+                                '+ අද කලින් මඟහැරුණු $missed',
+                                '+ இன்று முந்தையது $missed',
+                              ),
+                              style: const TextStyle(fontSize: 17, color: kTextDim),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right_rounded, size: 30, color: kWarning),
+                ],
               ),
-            ),
+              _DoseProgressBar(taken: taken, total: total, color: kWarning),
+            ],
           ),
-        ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Green-tinted card: all due doses taken (or everything for the day).
+class _TodayDone extends StatelessWidget {
+  final bool allDone;
+  final String? nextSlot;
+  final int taken;
+  final int total;
+  final VoidCallback onTap;
+
+  const _TodayDone({
+    required this.allDone,
+    required this.nextSlot,
+    required this.taken,
+    required this.total,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final text = allDone
+        ? t(
+            'All medicines taken — well done!',
+            'සියලු ඖෂධ ගත්තා — සුබ පැතුම්!',
+            'எல்லா மருந்தும் எடுத்துவிட்டீர்கள் — வாழ்த்துகள்!',
+          )
+        : nextSlot != null
+        ? t(
+            'On track — next dose: ${slotLabel(nextSlot!)}',
+            'හොඳයි — ඊළඟ වේලාව: ${slotLabel(nextSlot!)}',
+            'நல்லது — அடுத்த நேரம்: ${slotLabel(nextSlot!)}',
+          )
+        : t(
+            'All medicines taken — well done!',
+            'සියලු ඖෂධ ගත්තා — සුබ පැතුම්!',
+            'எல்லா மருந்தும் எடுத்துவிட்டீர்கள் — வாழ்த்துகள்!',
+          );
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(22),
+        child: ContentCard(
+          borderColor: const Color(0xFFBFDCD5),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      color: tintOf(kPrimary),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const Icon(
+                      Icons.check_circle_rounded,
+                      color: kPrimary,
+                      size: 30,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Text(
+                      text,
+                      style: const TextStyle(
+                        fontSize: 21,
+                        fontWeight: FontWeight.w700,
+                        color: kPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              _DoseProgressBar(taken: taken, total: total, color: kPrimary),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Plum-tinted banner when an appointment is today or tomorrow.
+class _SoonAppointmentBanner extends StatelessWidget {
+  final Appointment appt;
+  final VoidCallback onTap;
+
+  const _SoonAppointmentBanner({required this.appt, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final isToday =
+        appt.at.year == now.year &&
+        appt.at.month == now.month &&
+        appt.at.day == now.day;
+    final dayWord = isToday
+        ? t('Today', 'අද', 'இன்று')
+        : t('Tomorrow', 'හෙට', 'நாளை');
+    final time = DateFormat('h:mm a').format(appt.at);
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: ContentCard(
+          borderColor: const Color(0xFFD9CBDF),
+          child: Row(
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: tintOf(kAubergine),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Icon(
+                  Icons.event_available_rounded,
+                  color: kAubergine,
+                  size: 28,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '$dayWord $time • ${appt.doctor}',
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        color: kAubergine,
+                      ),
+                    ),
+                    if (appt.place.isNotEmpty)
+                      Text(
+                        appt.place,
+                        style: const TextStyle(fontSize: 17, color: kTextDim),
+                      ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right, size: 30, color: kAubergine),
+            ],
+          ),
+        ),
       ),
     );
   }

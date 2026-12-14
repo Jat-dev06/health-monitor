@@ -6,6 +6,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import 'l10n.dart';
 import 'store.dart';
+import 'ui.dart';
 
 /// Daily medicine reminders at fixed times for each slot.
 class Notifications {
@@ -48,37 +49,60 @@ class Notifications {
           ?.requestPermissions(alert: true, badge: true, sound: true);
 
       await rescheduleAll();
+      await rescheduleAppointmentReminders();
     } catch (_) {
       // Reminders are a bonus; never crash the app over them.
     }
   }
 
-  /// (Re)create one daily reminder per medicine slot.
+  /// (Re)create one daily reminder per medicine slot without touching appointment reminders.
   Future<void> rescheduleAll() async {
     try {
-      await _plugin.cancelAll();
-      final slots = <String>{};
+      final pending = await _plugin.pendingNotificationRequests();
+      for (final p in pending) {
+        if (p.id >= 1 && p.id < 1000) {
+          await _plugin.cancel(id: p.id);
+        }
+      }
+      final medsBySlot = <String, List<String>>{};
       for (final med in Store.instance.meds) {
-        slots.addAll(med.times);
+        for (final slot in med.times) {
+          medsBySlot.putIfAbsent(slot, () => []).add(med.name);
+        }
       }
       var id = 1;
-      for (final slot in slots) {
+      for (final slot in daySlots) {
+        final names = medsBySlot[slot];
         final hour = slotHours[slot];
-        if (hour == null) continue;
+        if (names == null || names.isEmpty || hour == null) continue;
+        final slotText = slotLabel(slot);
+        final listText = names.join(', ');
         await _plugin.zonedSchedule(
           id: id++,
-          title: 'Medicine reminder',
-          body: 'It is time for your medicine.',
+          title: t(
+            '$slotText medicine reminder',
+            '$slotText ඖෂධ සිහිත්තම',
+            '$slotText மருந்து நினைவூட்டல்',
+          ),
+          body: t(
+            'Time to take: $listText',
+            'ගැනීමට වේලාවයි: $listText',
+            'எடுக்க வேண்டிய நேரம்: $listText',
+          ),
           scheduledDate: _nextInstanceOf(hour),
-          notificationDetails: const NotificationDetails(
+          notificationDetails: NotificationDetails(
             android: AndroidNotificationDetails(
               'meds',
-              'Medicine reminders',
-              channelDescription: 'Daily reminders to take medicines',
+              t('Medicine reminders', 'ඖෂධ සිහිත්තම්', 'மருந்து நினைவூட்டல்கள்'),
+              channelDescription: t(
+                'Daily reminders to take medicines',
+                'දිනපතා ඖෂධ ගැනීමට සිහිත්තම්',
+                'தினசரி மருந்து எடுக்கும் நினைவூட்டல்கள்',
+              ),
               importance: Importance.high,
               priority: Priority.high,
             ),
-            iOS: DarwinNotificationDetails(),
+            iOS: const DarwinNotificationDetails(),
           ),
           matchDateTimeComponents: DateTimeComponents.time,
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
