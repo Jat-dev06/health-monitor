@@ -482,9 +482,9 @@ class _HealthCard extends StatelessWidget {
   void _editHealthCard(BuildContext context) {
     final store = Store.instance;
     var selectedBlood = store.bloodType;
+    final userNameCtrl = TextEditingController(text: store.userName);
     final allergiesCtrl = TextEditingController(text: store.allergies);
     final conditionsCtrl = TextEditingController(text: store.conditions);
-    const bloodTypes = ['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'];
 
     showBigSheet(
       context,
@@ -493,70 +493,84 @@ class _HealthCard extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-              Text(
-                t('My Health Card', 'මගේ සෞඛ්‍ය කාඩ්පත', 'என் உடல்நல அட்டை'),
-                style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+            Text(
+              t('My Health Card', 'මගේ සෞඛ්‍ය කාඩ්පත', 'என் உடல்நல அட்டை'),
+              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: userNameCtrl,
+              style: const TextStyle(fontSize: 21),
+              decoration: InputDecoration(
+                labelText: t(
+                  'Your name (optional)',
+                  'ඔබේ නම (අවශ්‍ය නම්)',
+                  'உங்கள் பெயர் (விருப்பம்)',
+                ),
               ),
-              const SizedBox(height: 16),
-              Text(
-                t('Blood type', 'රුධිර වර්ගය', 'இரத்த வகை'),
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final bt in bloodTypes)
-                    ChoiceChip(
-                      label: Text(bt, style: const TextStyle(fontSize: 18)),
-                      selected: selectedBlood == bt,
-                      onSelected: (sel) =>
-                          setSheet(() => selectedBlood = sel ? bt : ''),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: allergiesCtrl,
-                style: const TextStyle(fontSize: 21),
-                decoration: InputDecoration(
-                  labelText: t(
-                    'Allergies (e.g. Penicillin, none)',
-                    'අසාත්මිකතා (උදා: නැත)',
-                    'ஒவ்வாமை (எ.கா: இல்லை)',
+            ),
+            const SizedBox(height: 16),
+            Text(
+              t('Blood type', 'රුධිර වර්ගය', 'இரத்த வகை'),
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final bt in bloodTypes)
+                  ChoiceChip(
+                    label: Text(bt, style: const TextStyle(fontSize: 18)),
+                    selected: selectedBlood == bt,
+                    onSelected: (sel) =>
+                        setSheet(() => selectedBlood = sel ? bt : ''),
                   ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: allergiesCtrl,
+              style: const TextStyle(fontSize: 21),
+              decoration: InputDecoration(
+                labelText: t(
+                  'Allergies (e.g. Penicillin, none)',
+                  'අසාත්මිකතා (උදා: නැත)',
+                  'ஒவ்வாமை (எ.கா: இல்லை)',
                 ),
               ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: conditionsCtrl,
-                style: const TextStyle(fontSize: 21),
-                decoration: InputDecoration(
-                  labelText: t(
-                    'Medical conditions (e.g. Diabetes)',
-                    'රෝග තත්ත්ව (උදා: දියවැඩියාව)',
-                    'உடல்நல நிலைகள் (எ.கா: சர்க்கரை நோய்)',
-                  ),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: conditionsCtrl,
+              style: const TextStyle(fontSize: 21),
+              decoration: InputDecoration(
+                labelText: t(
+                  'Medical conditions (e.g. Diabetes)',
+                  'රෝග තත්ත්ව (උදා: දියවැඩියාව)',
+                  'உடல்நல நிலைகள் (எ.கா: சர்க்கரை நோய்)',
                 ),
               ),
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: () {
-                    store.bloodType = selectedBlood;
-                    store.allergies = allergiesCtrl.text.trim();
-                    store.conditions = conditionsCtrl.text.trim();
-                    store.saveHealthCard();
-                    Navigator.pop(ctx);
-                    onChanged();
-                  },
-                  style: FilledButton.styleFrom(backgroundColor: kInfo),
-                  child: Text(t('Save health card', 'සුරකින්න', 'சேமி')),
-                ),
+            ),
+            const SizedBox(height: 24),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: () {
+                  store.userName = userNameCtrl.text.trim();
+                  store.bloodType = selectedBlood;
+                  store.allergies = allergiesCtrl.text.trim();
+                  store.conditions = conditionsCtrl.text.trim();
+                  store.saveUserName();
+                  store.saveHealthCard();
+                  Navigator.pop(ctx);
+                  onChanged();
+                },
+                style: FilledButton.styleFrom(backgroundColor: kInfo),
+                child: Text(t('Save health card', 'සුරකින්න', 'சேமி')),
               ),
-            ],
+            ),
+          ],
         ),
       ),
     );

@@ -8,6 +8,7 @@ import 'emergency.dart';
 import 'l10n.dart';
 import 'meds.dart';
 import 'notifications.dart';
+import 'setup.dart';
 import 'store.dart';
 import 'ui.dart';
 import 'vitals.dart';
@@ -103,10 +104,27 @@ class HealthMonitorApp extends StatelessWidget {
               ),
             ),
           ),
-          home: const HomePage(),
+          home: const _RootGate(),
         );
       },
     );
+  }
+}
+
+class _RootGate extends StatefulWidget {
+  const _RootGate();
+
+  @override
+  State<_RootGate> createState() => _RootGateState();
+}
+
+class _RootGateState extends State<_RootGate> {
+  @override
+  Widget build(BuildContext context) {
+    if (!Store.instance.setupDone) {
+      return SetupPage(onFinished: () => setState(() {}));
+    }
+    return const HomePage();
   }
 }
 
@@ -161,23 +179,25 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final store = Store.instance;
     final now = DateTime.now();
-    final greeting = t(
+    final baseGreeting = t(
       now.hour < 12
-          ? 'Good morning!'
+          ? 'Good morning'
           : now.hour < 18
-          ? 'Good afternoon!'
-          : 'Good evening!',
+          ? 'Good afternoon'
+          : 'Good evening',
       now.hour < 12
-          ? 'සුබ උදෑසනක්!'
+          ? 'සුබ උදෑසනක්'
           : now.hour < 18
-          ? 'සුබ දහවල්!'
-          : 'සුබ සැන්දෑව!',
+          ? 'සුබ දහවල්'
+          : 'සුබ සැන්දෑව',
       now.hour < 12
-          ? 'காலை வணக்கம்!'
+          ? 'காலை வணக்கம்'
           : now.hour < 18
-          ? 'மதிய வணக்கம்!'
-          : 'மாலை வணக்கம்!',
+          ? 'மதிய வணக்கம்'
+          : 'மாலை வணக்கம்',
     );
+    final name = store.userName.trim();
+    final greeting = name.isEmpty ? '$baseGreeting!' : '$baseGreeting, $name!';
 
     // Medicine progress for today.
     final activeSlot = currentDaySlot(now);

@@ -16,6 +16,7 @@ void main() {
     store.meds = [];
     store.vitals = [];
     store.appointments = [];
+    store.userName = '';
     store.emergencyName = '';
     store.emergencyPhone = '';
     store.emergencyServiceNumber = '911';
@@ -24,6 +25,7 @@ void main() {
     store.conditions = '';
     store.lang = 'en';
     store.textScale = 1.0;
+    store.setupDone = true;
     Languages.instance.code = 'en';
     Languages.instance.textScale = 1.0;
   });
@@ -351,5 +353,72 @@ void main() {
       await tester.tap(find.byIcon(Icons.arrow_back));
       await tester.pumpAndSettle();
     }
+  });
+
+  testWidgets('first-install setup configures language, helper, and health card', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    Store.instance.setupDone = false;
+    await tester.pumpWidget(const HealthMonitorApp());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Welcome to My Health'), findsOneWidget);
+    expect(find.text('Step 1 of 3'), findsOneWidget);
+
+    await tester.tap(find.text('Large'));
+    await tester.pump();
+    expect(Store.instance.textScale, 1.15);
+
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('Step 2 of 3'), findsOneWidget);
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'What should we call you? (optional)'),
+      'Amma',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Helper name'),
+      'Kasun',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Helper phone number'),
+      '0771234567',
+    );
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('Step 3 of 3'), findsOneWidget);
+
+    await tester.tap(find.text('O+'));
+    await tester.tap(find.text('Penicillin'));
+    await tester.ensureVisible(find.text('Diabetes'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Diabetes'));
+    await tester.tap(find.text('Finish setup'));
+    await tester.pumpAndSettle();
+
+    expect(Store.instance.setupDone, isTrue);
+    expect(Store.instance.userName, 'Amma');
+    expect(Store.instance.emergencyName, 'Kasun');
+    expect(Store.instance.emergencyPhone, '0771234567');
+    expect(Store.instance.bloodType, 'O+');
+    expect(Store.instance.allergies, 'Penicillin');
+    expect(Store.instance.conditions, 'Diabetes');
+    expect(find.textContaining('Amma!'), findsOneWidget);
+    expect(find.text('My Medicines'), findsOneWidget);
+  });
+
+  test('Store.load triggers setup on fresh install and skips if data exists', () async {
+    SharedPreferences.setMockInitialValues({});
+    await Store.instance.load();
+    expect(Store.instance.setupDone, isFalse);
+
+    SharedPreferences.setMockInitialValues({'emergencyPhone': '0771234567'});
+    await Store.instance.load();
+    expect(Store.instance.setupDone, isTrue);
   });
 }

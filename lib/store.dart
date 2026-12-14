@@ -105,6 +105,7 @@ class Store {
   List<Medication> meds = [];
   List<VitalReading> vitals = [];
   List<Appointment> appointments = [];
+  String userName = '';
   String emergencyName = '';
   String emergencyPhone = '';
   String emergencyServiceNumber = '911';
@@ -113,6 +114,7 @@ class Store {
   String conditions = '';
   String lang = 'en';
   double textScale = 1.0;
+  bool setupDone = true;
 
   Future<void> load() async {
     final sp = await SharedPreferences.getInstance();
@@ -124,6 +126,7 @@ class Store {
         (jsonDecode(sp.getString('vitals') ?? '[]') as List)
             .map((e) => VitalReading.fromJson(e))
             .toList();
+    userName = sp.getString('userName') ?? '';
     emergencyName = sp.getString('emergencyName') ?? '';
     emergencyPhone = sp.getString('emergencyPhone') ?? '';
     emergencyServiceNumber = sp.getString('emergencyServiceNumber') ?? '911';
@@ -137,6 +140,23 @@ class Store {
             .toList();
     appointments.sort((a, b) => a.at.compareTo(b.at));
     textScale = sp.getDouble('textScale') ?? 1.0;
+    final savedSetup = sp.getBool('setupDone');
+    if (savedSetup != null) {
+      setupDone = savedSetup;
+    } else {
+      final hasExistingData =
+          meds.isNotEmpty ||
+          vitals.isNotEmpty ||
+          appointments.isNotEmpty ||
+          emergencyPhone.isNotEmpty ||
+          bloodType.isNotEmpty ||
+          allergies.isNotEmpty ||
+          conditions.isNotEmpty;
+      setupDone = hasExistingData;
+      if (hasExistingData) {
+        await sp.setBool('setupDone', true);
+      }
+    }
     await _resetDailyIfNeeded(sp);
   }
 
@@ -194,6 +214,17 @@ class Store {
     await sp.setString('conditions', conditions);
   }
 
+  Future<void> saveUserName() async {
+    final sp = await SharedPreferences.getInstance();
+    await sp.setString('userName', userName);
+  }
+
+  Future<void> saveSetupDone() async {
+    setupDone = true;
+    final sp = await SharedPreferences.getInstance();
+    await sp.setBool('setupDone', true);
+  }
+
   Future<void> saveLang() async {
     final sp = await SharedPreferences.getInstance();
     await sp.setString('lang', lang);
@@ -214,3 +245,4 @@ class Store {
 }
 
 const daySlots = ['Morning', 'Noon', 'Evening', 'Night'];
+const bloodTypes = ['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'];
