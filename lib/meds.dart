@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'l10n.dart';
+import 'notifications.dart';
 import 'store.dart';
 import 'ui.dart';
 
@@ -16,7 +18,7 @@ class _MedsPageState extends State<MedsPage> {
   @override
   Widget build(BuildContext context) {
     return BigPage(
-      title: 'My Medicines',
+      title: t('My Medicines', 'මගේ ඖෂධ', 'என் மருந்துகள்'),
       color: kGreen,
       body: store.meds.isEmpty
           ? const EmptyMeds()
@@ -49,15 +51,19 @@ class EmptyMeds extends StatelessWidget {
           children: [
             const Icon(Icons.medication_rounded, size: 90, color: kGreen),
             const SizedBox(height: 20),
-            const Text(
-              'No medicines yet',
-              style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+            Text(
+              t('No medicines yet', 'තවම ඖෂධ නැත', 'இன்னும் மருந்துகள் இல்லை'),
+              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 10),
-            const Text(
-              'Ask a family member to add\nyour medicines here.',
+            Text(
+              t(
+                'Ask a family member to add\nyour medicines here.',
+                'ඔබේ ඖෂධ මෙහි එකතු කිරීමට\nපවුලේ සාමාජිකයෙකුගෙන් කරන්න.',
+                'உங்கள் மருந்துகளை இங்கே\nசேர்க்க குடும்பத்தினரிடம் கேளுங்கள்.',
+              ),
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 20, color: Color(0xFF666666)),
+              style: const TextStyle(fontSize: 20, color: Color(0xFF666666)),
             ),
             const SizedBox(height: 30),
             _AddMedButton(onAdded: () {}),
@@ -127,6 +133,7 @@ class _SlotButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final taken = med.takenToday[slot] == true;
+    final label = slotLabel(slot);
     return OutlinedButton.icon(
       onPressed: () {
         med.takenToday[slot] = !taken;
@@ -139,7 +146,7 @@ class _SlotButton extends StatelessWidget {
         color: taken ? kGreen : Colors.grey,
       ),
       label: Text(
-        slot,
+        label,
         style: TextStyle(
           fontSize: 22,
           fontWeight: FontWeight.bold,
@@ -166,9 +173,9 @@ class _AddMedButton extends StatelessWidget {
       child: FilledButton.icon(
         onPressed: () => _showAddDialog(context),
         icon: const Icon(Icons.add, size: 32),
-        label: const Text(
-          'Add a medicine',
-          style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+        label: Text(
+          t('Add a medicine', 'ඖෂධයක් එකතු කරන්න', 'மருந்து சேர்'),
+          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
         ),
         style: FilledButton.styleFrom(
           backgroundColor: kGreen,
@@ -198,38 +205,44 @@ class _AddMedButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'New medicine',
-                style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+              Text(
+                t('New medicine', 'නව ඖෂධයක්', 'புதிய மருந்து'),
+                style: const TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 20),
               TextField(
                 controller: nameCtrl,
                 style: const TextStyle(fontSize: 22),
                 decoration: InputDecoration(
-                  labelText: 'Medicine name',
+                  labelText: t('Medicine name', 'ඖෂධයේ නම', 'மருந்தின் பெயர்'),
                   labelStyle: const TextStyle(fontSize: 20),
                   border: const OutlineInputBorder(),
-                  suffixIcon: IconButton(
-                    icon: const Icon(Icons.mic_none, size: 30),
-                    onPressed: () {}, // placeholder for voice input
-                  ),
                 ),
               ),
               const SizedBox(height: 16),
               TextField(
                 controller: doseCtrl,
                 style: const TextStyle(fontSize: 22),
-                decoration: const InputDecoration(
-                  labelText: 'How much? (e.g. 1 pill)',
-                  labelStyle: TextStyle(fontSize: 20),
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: t(
+                    'How much? (e.g. 1 pill)',
+                    'කොපමණද? (උදා: පෙති 1)',
+                    'எவ்வளவு? (எ.கா: 1 மாத்திரை)',
+                  ),
+                  labelStyle: const TextStyle(fontSize: 20),
+                  border: const OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 20),
-              const Text(
-                'When to take it?',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+              Text(
+                t('When to take it?', 'කවදාද ගන්නේ?', 'எப்போது எடுக்க வேண்டும்?'),
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 12),
               Wrap(
@@ -238,10 +251,7 @@ class _AddMedButton extends StatelessWidget {
                 children: [
                   for (final slot in daySlots)
                     FilterChip(
-                      label: Text(
-                        slot,
-                        style: const TextStyle(fontSize: 20),
-                      ),
+                      label: Text(slotLabel(slot), style: const TextStyle(fontSize: 20)),
                       selected: selected.contains(slot),
                       onSelected: (v) =>
                           setSheet(() => v ? selected.add(slot) : selected.remove(slot)),
@@ -260,9 +270,12 @@ class _AddMedButton extends StatelessWidget {
                     if (nameCtrl.text.trim().isEmpty || selected.isEmpty) {
                       showBigDialog(
                         ctx,
-                        title: 'Almost there',
-                        message:
-                            'Please write the medicine name and pick at least one time of day.',
+                        title: t('Almost there', 'ටිකක් ඉතුරුයි', 'இன்னும் கொஞ்சம்'),
+                        message: t(
+                          'Please write the medicine name and pick at least one time of day.',
+                          'කරුණාකර ඖෂධයේ නම ලියා දිනක වේලාවක් අඩුවෙන් එකක්වත් තෝරන්න.',
+                          'மருந்தின் பெயரை எழுதி, நாளில் ஒரு நேரத்தையாவது தேர்ந்தெடுக்கவும்.',
+                        ),
                         color: kRed,
                       );
                       return;
@@ -271,12 +284,13 @@ class _AddMedButton extends StatelessWidget {
                       Medication(
                         name: nameCtrl.text.trim(),
                         dosage: doseCtrl.text.trim().isEmpty
-                            ? 'As directed'
+                            ? t('As directed', 'නියම කළ පරිදි', 'பரிந்துரைக்கப்பட்டபடி')
                             : doseCtrl.text.trim(),
                         times: selected.toList(),
                       ),
                     );
                     Store.instance.saveMeds();
+                    Notifications.instance.rescheduleAll();
                     Navigator.pop(ctx);
                     onAdded();
                   },
@@ -284,9 +298,12 @@ class _AddMedButton extends StatelessWidget {
                     backgroundColor: kGreen,
                     padding: const EdgeInsets.symmetric(vertical: 16),
                   ),
-                  child: const Text(
-                    'Save medicine',
-                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                  child: Text(
+                    t('Save medicine', 'ඖෂධය සුරකින්න', 'மருந்தை சேமி'),
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ),

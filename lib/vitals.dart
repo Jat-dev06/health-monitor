@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 
+import 'l10n.dart';
 import 'store.dart';
 import 'ui.dart';
 
@@ -13,54 +15,100 @@ class VitalsPage extends StatefulWidget {
 class _VitalsPageState extends State<VitalsPage> {
   final store = Store.instance;
 
+  String _readingText(VitalReading v) {
+    switch (v.type) {
+      case 'bp':
+        return '${t('Blood pressure', 'රුධිර පීඩනය', 'இரத்த அழுத்தம்')}: ${v.value1}/${v.value2}';
+      case 'sugar':
+        return '${t('Blood sugar', 'රුධිර සීනි', 'இரத்த சர்க்கரை')}: ${v.value1}';
+      default:
+        return '${t('Heart rate', 'හෘද වේගය', 'இதயத் துடிப்பு')}: ${v.value1}';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return BigPage(
-      title: 'My Numbers',
+      title: t('My Numbers', 'මගේ අංක', 'என் எண்கள்'),
       color: kBlue,
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           BigCard(
             icon: Icons.speed_rounded,
-            title: 'Blood Pressure',
-            subtitle: 'Two numbers, like 120 over 80',
+            title: t('Blood Pressure', 'රුධිර පීඩනය', 'இரத்த அழுத்தம்'),
+            subtitle: t('Two numbers, like 120 over 80', 'අංක දෙකක්, උදා 120/80', 'இரண்டு எண்கள், எ.கா. 120/80'),
             color: kBlue,
             onTap: () => _openRecorder(context, 'bp'),
           ),
           BigCard(
             icon: Icons.water_drop_rounded,
-            title: 'Blood Sugar',
-            subtitle: 'One number, like 100',
+            title: t('Blood Sugar', 'රුධිර සීනි', 'இரத்த சர்க்கரை'),
+            subtitle: t('One number, like 100', 'එක් අංකයක්, උදා 100', 'ஒரு எண், எ.கா. 100'),
             color: const Color(0xFF6A1B9A),
             onTap: () => _openRecorder(context, 'sugar'),
           ),
           BigCard(
             icon: Icons.favorite_rounded,
-            title: 'Heart Rate',
-            subtitle: 'Beats per minute',
+            title: t('Heart Rate', 'හෘද වේගය', 'இதயத் துடிப்பு'),
+            subtitle: t('Beats per minute', 'විනාඩියකට ගැසීම්', 'நிமிடத்திற்கு துடிப்புகள்'),
             color: const Color(0xFFD84315),
             onTap: () => _openRecorder(context, 'pulse'),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Recent readings',
-            style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+          Text(
+            t('Recent readings', 'මෑත කියවීම්', 'சமீபத்திய அளவீடுகள்'),
+            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 12),
           if (store.vitals.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 20),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20),
               child: Text(
-                'Nothing recorded yet.\nPick one of the buttons above.',
-                style: TextStyle(fontSize: 20, color: Color(0xFF666666)),
+                t(
+                  'Nothing recorded yet.\nPick one of the buttons above.',
+                  'තවම කිසිවක් සටහන් කර නැත.\nඉහත බොත්තමක් තෝරන්න.',
+                  'இன்னும் எதுவும் பதிவு செய்யப்படவில்லை.\nமேலே உள்ள பொத்தானைத் தேர்ந்தெடுக்கவும்.',
+                ),
+                style: const TextStyle(fontSize: 20, color: Color(0xFF666666)),
               ),
             )
           else
-            for (final v in store.vitals.take(10)) _ReadingTile(v: v),
+            for (final v in store.vitals.take(10)) _ReadingTile(v: v, label: _readingText(v)),
+          if (store.vitals.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: () => _shareReadings(context),
+                icon: const Icon(Icons.share, size: 30),
+                label: Text(
+                  t('Send to family', 'පවුලට යවන්න', 'குடும்பத்திற்கு அனுப்பு'),
+                  style: const TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                style: FilledButton.styleFrom(
+                  backgroundColor: kBlue,
+                  padding: const EdgeInsets.symmetric(vertical: 18),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
+  }
+
+  void _shareReadings(BuildContext context) {
+    final lines = <String>[
+      t('My recent readings:', 'මගේ මෑත කියවීම්:', 'என் சமீபத்திய அளவீடுகள்:'),
+      '',
+      for (final v in store.vitals.take(5))
+        '${_readingText(v)} (${formatWhen(v.at)})',
+    ];
+    SharePlus.instance.share(ShareParams(text: lines.join('\n')));
   }
 
   void _openRecorder(BuildContext context, String type) async {
@@ -74,19 +122,9 @@ class _VitalsPageState extends State<VitalsPage> {
 
 class _ReadingTile extends StatelessWidget {
   final VitalReading v;
+  final String label;
 
-  const _ReadingTile({required this.v});
-
-  String get label {
-    switch (v.type) {
-      case 'bp':
-        return 'Blood pressure: ${v.value1} over ${v.value2}';
-      case 'sugar':
-        return 'Blood sugar: ${v.value1}';
-      default:
-        return 'Heart rate: ${v.value1}';
-    }
-  }
+  const _ReadingTile({required this.v, required this.label});
 
   @override
   Widget build(BuildContext context) {
@@ -170,11 +208,11 @@ class _VitalsRecorderPageState extends State<VitalsRecorderPage> {
   String get title {
     switch (widget.type) {
       case 'bp':
-        return 'Blood Pressure';
+        return t('Blood Pressure', 'රුධිර පීඩනය', 'இரத்த அழுத்தம்');
       case 'sugar':
-        return 'Blood Sugar';
+        return t('Blood Sugar', 'රුධිර සීනි', 'இரத்த சர்க்கரை');
       default:
-        return 'Heart Rate';
+        return t('Heart Rate', 'හෘද වේගය', 'இதயத் துடிப்பு');
     }
   }
 
@@ -188,7 +226,9 @@ class _VitalsRecorderPageState extends State<VitalsRecorderPage> {
         padding: const EdgeInsets.all(24),
         children: [
           _Stepper(
-            label: isBp ? 'Top number (systolic)' : title,
+            label: isBp
+                ? t('Top number (systolic)', 'ඉහළ අංකය', 'மேல் எண்')
+                : title,
             value: v1,
             step: step1,
             onChange: (d) => setState(() => v1 = (v1 + d).clamp(20, 400)),
@@ -196,7 +236,7 @@ class _VitalsRecorderPageState extends State<VitalsRecorderPage> {
           if (isBp) ...[
             const SizedBox(height: 28),
             _Stepper(
-              label: 'Bottom number (diastolic)',
+              label: t('Bottom number (diastolic)', 'පහළ අංකය', 'கீழ் எண்'),
               value: v2,
               step: step2,
               onChange: (d) => setState(() => v2 = (v2 + d).clamp(10, 300)),
@@ -220,8 +260,12 @@ class _VitalsRecorderPageState extends State<VitalsRecorderPage> {
                 Navigator.pop(context);
                 showBigDialog(
                   context,
-                  title: 'Saved!',
-                  message: 'Your $title reading was saved.',
+                  title: t('Saved!', 'සුරැකුණි!', 'சேமிக்கப்பட்டது!'),
+                  message: t(
+                    'Your reading was saved.',
+                    'ඔබේ කියවීම සුරැකුණි.',
+                    'உங்கள் அளவீடு சேமிக்கப்பட்டது.',
+                  ),
                   color: kGreen,
                 );
               },
@@ -229,9 +273,12 @@ class _VitalsRecorderPageState extends State<VitalsRecorderPage> {
                 backgroundColor: kGreen,
                 padding: const EdgeInsets.symmetric(vertical: 20),
               ),
-              child: const Text(
-                'Save this reading',
-                style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+              child: Text(
+                t('Save this reading', 'මෙම කියවීම සුරකින්න', 'இந்த அளவீட்டை சேமி'),
+                style: const TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ),
@@ -239,9 +286,9 @@ class _VitalsRecorderPageState extends State<VitalsRecorderPage> {
           Center(
             child: TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text(
-                'Cancel',
-                style: TextStyle(fontSize: 22, color: Color(0xFF666666)),
+              child: Text(
+                t('Cancel', 'අවලංගු කරන්න', 'ரத்து செய்'),
+                style: const TextStyle(fontSize: 22, color: Color(0xFF666666)),
               ),
             ),
           ),

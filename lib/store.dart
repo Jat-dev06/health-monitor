@@ -70,6 +70,7 @@ class Store {
   List<VitalReading> vitals = [];
   String emergencyName = '';
   String emergencyPhone = '';
+  String lang = 'en';
 
   Future<void> load() async {
     final sp = await SharedPreferences.getInstance();
@@ -83,6 +84,7 @@ class Store {
             .toList();
     emergencyName = sp.getString('emergencyName') ?? '';
     emergencyPhone = sp.getString('emergencyPhone') ?? '';
+    lang = sp.getString('lang') ?? 'en';
     await _resetDailyIfNeeded(sp);
   }
 
@@ -119,6 +121,11 @@ class Store {
     final sp = await SharedPreferences.getInstance();
     await sp.setString('emergencyName', emergencyName);
     await sp.setString('emergencyPhone', emergencyPhone);
+  }
+
+  Future<void> saveLang() async {
+    final sp = await SharedPreferences.getInstance();
+    await sp.setString('lang', lang);
   }
 }
 

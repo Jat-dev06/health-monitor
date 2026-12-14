@@ -1,12 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import 'l10n.dart';
+
 // Shared senior-friendly building blocks: big text, big targets, high contrast.
 
 const kGreen = Color(0xFF1B7A3D);
 const kBlue = Color(0xFF1565C0);
 const kRed = Color(0xFFC62828);
 const kBg = Color(0xFFF4F1EA);
+
+String slotLabel(String slot) => switch (slot) {
+  'Morning' => t('Morning', 'උදේ', 'காலை'),
+  'Noon' => t('Noon', 'මධ්‍යහ්නය', 'மதியம்'),
+  'Evening' => t('Evening', 'සවස', 'மாலை'),
+  _ => t('Night', 'රාත්‍රි', 'இரவு'),
+};
 
 /// Big full-width card button used on the home screen.
 class BigCard extends StatelessWidget {
@@ -97,7 +106,7 @@ class BigHeader extends StatelessWidget {
             onPressed: () => Navigator.pop(context),
             icon: const Icon(Icons.arrow_back, color: Colors.white),
             iconSize: 40,
-            tooltip: 'Back',
+            tooltip: t('Back', 'ආපසු', 'பின்செல்'),
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -160,7 +169,7 @@ Future<void> showBigDialog(
         TextButton(
           onPressed: () => Navigator.pop(context),
           child: Text(
-            'OK',
+            t('OK', 'හරි', 'சரி'),
             style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.bold,
@@ -177,6 +186,6 @@ String formatWhen(DateTime at) {
   final now = DateTime.now();
   final sameDay = at.year == now.year && at.month == now.month && at.day == now.day;
   final time = DateFormat('h:mm a').format(at);
-  if (sameDay) return 'Today at $time';
-  return '${DateFormat('MMM d').format(at)} at $time';
+  if (sameDay) return '${t('Today', 'අද', 'இன்று')} $time';
+  return '${DateFormat('MMM d').format(at)} $time';
 }
