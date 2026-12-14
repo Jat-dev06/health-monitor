@@ -4,6 +4,7 @@ import 'l10n.dart';
 import 'notifications.dart';
 import 'store.dart';
 import 'ui.dart';
+import 'week.dart';
 
 class MedsPage extends StatefulWidget {
   const MedsPage({super.key});
@@ -29,9 +30,21 @@ class _MedsPageState extends State<MedsPage> {
       }
     }
 
+    final speechParts = <String>[
+      t(
+        '$takenDoses of $totalDoses doses taken today.',
+        'අද $totalDoses න් $takenDoses ක් ගත්තා.',
+        'இன்று $totalDoses இல் $takenDoses எடுத்தப்பட்டது.',
+      ),
+      for (final m in store.meds)
+        '${m.name}, ${m.dosage}: '
+            '${m.times.map((s) => '${slotLabel(s)}${m.takenToday[s] == true ? t(' — taken', ' — ගත්', ' — எடுத்த') : ''}').join(', ')}',
+    ];
+
     return BigPage(
       title: t('My Medicines', 'මගේ ඖෂධ', 'என் மருந்துகள்'),
       color: kPrimary,
+      speech: speechParts.join(' '),
       body: store.meds.isEmpty
           ? EmptyMeds(onAdded: () => setState(() {}))
           : ListView(
@@ -123,6 +136,36 @@ class _MedsPageState extends State<MedsPage> {
                         'සිහිත්තම් වේලාවන්',
                         'நினைவூட்டல் நேரங்கள்',
                       ),
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        color: kPrimary,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: kPrimary, width: 1.5),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      tapFeedback();
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const WeekPage()),
+                      );
+                    },
+                    icon: const Icon(
+                      Icons.insights_rounded,
+                      size: 26,
+                      color: kPrimary,
+                    ),
+                    label: Text(
+                      t('This week', 'මෙම සතිය', 'இந்த வாரம்'),
                       style: const TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w700,

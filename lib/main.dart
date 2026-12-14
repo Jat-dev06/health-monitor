@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'appointments.dart';
+import 'settings.dart';
 import 'emergency.dart';
 import 'l10n.dart';
 import 'meds.dart';
@@ -280,6 +281,19 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     ),
                   ),
                 ),
+                _HeaderPillButton(
+                  icon: Icons.settings_rounded,
+                  tooltip: t('Settings', 'සැකසුම්', 'அமைப்புகள்'),
+                  onTap: () async {
+                    tapFeedback();
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const SettingsPage()),
+                    );
+                    setState(() {});
+                  },
+                ),
+                const SizedBox(width: 8),
                 _HeaderPillButton(
                   icon: Icons.format_size,
                   tooltip: t('Text size', 'අකුරු ප්‍රමාණය', 'எழுத்து அளவு'),

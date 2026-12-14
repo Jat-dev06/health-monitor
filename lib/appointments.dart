@@ -30,6 +30,13 @@ class _AppointmentsPageState extends State<AppointmentsPage> {
     return BigPage(
       title: t('My Appointments', 'මගේ හමුවීම්', 'என் சந்திப்புகள்'),
       color: kAubergine,
+      speech: [
+        upcoming.isEmpty
+            ? t('No upcoming appointments.', 'ඉදිරි හමුවීම් නැත.', 'வரும் சந்திப்புகள் இல்லை.')
+            : t('You have ${upcoming.length} upcoming appointments.', 'ඉදිරි හමුවීම් ${upcoming.length} ක් ඇත.', 'வரும் சந்திப்புகள் ${upcoming.length} உள்ளன.'),
+        for (final a in upcoming)
+          '${a.doctor}, ${DateFormat('EEEE').format(a.at)} ${DateFormat('h:mm a').format(a.at)}${a.place.isEmpty ? '' : ', ${a.place}'}',
+      ].join(' '),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [

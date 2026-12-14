@@ -8,7 +8,12 @@ A health monitor app designed for elderly users — big text, big buttons, simpl
 
 - **My Medicines** — check off doses by time of day (Morning / Noon / Evening / Night). Checkmarks reset automatically each day. Daily reminder notifications (8 AM / 1 PM / 6 PM / 9 PM).
 - **My Numbers** — log blood pressure, blood sugar and heart rate with large +/− steppers, no typing needed. Recent readings are listed in plain language.
-- **Send to family** — share the last readings via the phone's share sheet (WhatsApp, SMS, …).
+- **My Appointments** — add doctor visits with big calendar/time pickers; automatic reminders (1 day before + 1 hour before). Home screen shows the next visit.
+- **This week** — 7-day adherence view with color-coded progress per day.
+- **Send weekly summary to family** — one tap shares this week's doses taken, missed doses, latest readings and next appointment via WhatsApp/SMS.
+- **Pill refill tracking** — optional tablets-remaining count per medicine with low-supply warnings.
+- **Backup & restore** — everything exports to a single JSON file (share to WhatsApp/Drive), restorable on a new phone.
+- **Read aloud** — speaker button on every screen reads the content out loud.
 - **Get Help** — one giant button that calls a saved helper's number, with a confirmation step.
 - **Languages** — English, සිංහල, தமிழ் — switchable in-app from the home screen.
 

@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import 'l10n.dart';
 import 'store.dart';
+import 'tts.dart';
 
 // Design system: warm, calm, senior-friendly sizes.
 // Minimum text 17px, minimum touch target 56px, high contrast.
@@ -207,12 +208,18 @@ class SectionLabel extends StatelessWidget {
   }
 }
 
-/// Screen header with a clear, labeled Back pill button.
+/// Screen header with a clear, labeled Back pill button and optional read-aloud.
 class BigHeader extends StatelessWidget {
   final String title;
   final Color color;
+  final String? speech;
 
-  const BigHeader({super.key, required this.title, this.color = kPrimary});
+  const BigHeader({
+    super.key,
+    required this.title,
+    this.color = kPrimary,
+    this.speech,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -270,6 +277,23 @@ class BigHeader extends StatelessWidget {
               ),
             ),
           ),
+          if (speech != null)
+            Material(
+              color: Colors.white.withAlpha(36),
+              borderRadius: BorderRadius.circular(14),
+              child: InkWell(
+                onTap: () => Tts.instance.speakOrStop(speech!),
+                borderRadius: BorderRadius.circular(14),
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                  child: Icon(
+                    Icons.volume_up_rounded,
+                    color: Colors.white,
+                    size: 28,
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -281,12 +305,14 @@ class BigPage extends StatelessWidget {
   final String title;
   final Color color;
   final Widget body;
+  final String? speech;
 
   const BigPage({
     super.key,
     required this.title,
     required this.color,
     required this.body,
+    this.speech,
   });
 
   @override
@@ -295,7 +321,7 @@ class BigPage extends StatelessWidget {
       backgroundColor: kBg,
       body: Column(
         children: [
-          BigHeader(title: title, color: color),
+          BigHeader(title: title, color: color, speech: speech),
           Expanded(child: body),
         ],
       ),

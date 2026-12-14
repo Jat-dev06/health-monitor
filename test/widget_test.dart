@@ -6,7 +6,9 @@ import 'package:health_monitor/l10n.dart';
 import 'package:health_monitor/main.dart';
 import 'package:health_monitor/meds.dart';
 import 'package:health_monitor/store.dart';
+import 'package:health_monitor/backup.dart';
 import 'package:health_monitor/vitals.dart';
+import 'package:health_monitor/week.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -424,5 +426,72 @@ void main() {
     SharedPreferences.setMockInitialValues({'emergencyPhone': '0771234567'});
     await Store.instance.load();
     expect(Store.instance.setupDone, isTrue);
+  });
+
+  test('backup round-trip preserves all data', () async {
+    final source = Store.instance;
+    source.meds = [
+      Medication(
+        name: 'Aspirin',
+        dosage: '1 pill',
+        note: 'After food',
+        pillsLeft: 10,
+        times: ['Morning'],
+        takenToday: {'Morning': true},
+      ),
+    ];
+    source.vitals = [VitalReading(type: 'bp', value1: 130, value2: 85, at: DateTime.now())];
+    source.appointments = [
+      Appointment(doctor: 'Dr. Silva', place: 'Clinic', at: DateTime(2026, 12, 20, 10, 30)),
+    ];
+    source.history = {'2026-12-13': {'taken': 2, 'total': 3}};
+    source.userName = 'Amma';
+    source.emergencyName = 'Kasun';
+    source.emergencyPhone = '0771234567';
+    source.bloodType = 'O+';
+    source.allergies = 'Penicillin';
+    source.conditions = 'Diabetes';
+
+    final map = Backup.exportMap(source);
+
+    // Restore into a fresh store.
+    SharedPreferences.setMockInitialValues({});
+    await Store.instance.load();
+    final target = Store.instance;
+    target.meds = [];
+    target.vitals = [];
+    target.appointments = [];
+    target.history = {};
+
+    final ok = await Backup.importMap(map, target);
+    expect(ok, isTrue);
+    expect(target.meds.length, 1);
+    expect(target.meds.first.name, 'Aspirin');
+    expect(target.meds.first.pillsLeft, 10);
+    expect(target.vitals.first.value1, 130);
+    expect(target.appointments.first.doctor, 'Dr. Silva');
+    expect(target.history['2026-12-13'], {'taken': 2, 'total': 3});
+    expect(target.userName, 'Amma');
+    expect(target.bloodType, 'O+');
+  });
+
+  test('backup rejects foreign files', () async {
+    SharedPreferences.setMockInitialValues({});
+    final ok = await Backup.importMap({'app': 'something-else'}, Store.instance);
+    expect(ok, isFalse);
+  });
+
+  testWidgets('week screen shows seven day rows', (tester) async {
+    Store.instance.meds.add(
+      Medication(name: 'Aspirin', dosage: '1 pill', times: ['Morning']),
+    );
+    Store.instance.history['2026-12-13'] = {'taken': 2, 'total': 2};
+
+    await tester.pumpWidget(const MaterialApp(home: WeekPage()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('Yesterday'), findsOneWidget);
+    expect(find.text('2 / 2'), findsOneWidget);
   });
 }

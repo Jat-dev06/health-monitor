@@ -25,6 +25,16 @@ class _EmergencyPageState extends State<EmergencyPage> {
     return BigPage(
       title: t('Get Help', 'උදව් ලබන්න', 'உதவி பெற'),
       color: kCharcoal,
+      speech: [
+        t('In an emergency, stay calm and press the big red button.', 'හදිසි අවස්ථාවක සන්සුන් වන්න සහ ලොකු රතු බොත්තම ඔබන්න.', 'அவசர காலத்தில் அமைதியாக இருந்து பெரிய சிவப்பு பொத்தானை அழுத்துங்கள்.'),
+        store.emergencyName.isEmpty
+            ? t('No helper saved yet.', 'තවම උදවුකරු නැත.', 'இன்னும் உதவியாளர் இல்லை.')
+            : t(
+                'Your helper is ${store.emergencyName}, phone ${store.emergencyPhone}.',
+                'ඔබේ උදවුකරු ${store.emergencyName}, දුරකථන ${store.emergencyPhone}.',
+                'உங்கள் உதவியாளர் ${store.emergencyName}, தொலைபேசி ${store.emergencyPhone}.',
+              ),
+      ].join(' '),
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [

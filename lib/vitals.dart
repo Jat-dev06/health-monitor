@@ -126,6 +126,15 @@ class _VitalsPageState extends State<VitalsPage> {
     return BigPage(
       title: t('My Numbers', 'මගේ අංක', 'என் எண்கள்'),
       color: kInfo,
+      speech: [
+        t(
+          '${store.vitals.length} readings saved.',
+          'කියවීම් ${store.vitals.length} ක් සුරකින ඇත.',
+          '${store.vitals.length} அளவீடுகள் சேமிக்கப்பட்டுள்ளன.',
+        ),
+        for (final v in store.vitals.take(5))
+          '${switch (v.type) { 'bp' => t('Blood pressure', 'රුධිර පීඩනය', 'இரத்த அழுத்தம்'), 'sugar' => t('Blood sugar', 'රුධිර සීනි', 'இரத்த சர்க்கரை'), _ => t('Heart rate', 'හෘද වේගය', 'இதயத் துடிப்பு') }}: ${v.type == 'bp' ? '${v.value1} ${t('over', 'ට', 'மேல்')} ${v.value2}' : '${v.value1}'}, ${formatWhen(v.at)}',
+      ].join(' '),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
