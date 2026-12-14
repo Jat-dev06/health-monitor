@@ -54,6 +54,11 @@ class _MedsPageState extends State<MedsPage> {
                         onPressed: () {
                           tapFeedback();
                           for (final m in dueNowMeds) {
+                            if (m.takenToday[activeSlot] != true &&
+                                m.pillsLeft != null &&
+                                m.pillsLeft! > 0) {
+                              m.pillsLeft = m.pillsLeft! - 1;
+                            }
                             m.takenToday[activeSlot] = true;
                           }
                           store.saveMeds();
@@ -97,6 +102,37 @@ class _MedsPageState extends State<MedsPage> {
                   onPressed: () => _showMedSheet(
                     context,
                     onSaved: () => setState(() {}),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () => _showReminderTimesSheet(
+                      context,
+                      onSaved: () => setState(() {}),
+                    ),
+                    icon: const Icon(
+                      Icons.notifications_active_outlined,
+                      size: 26,
+                      color: kPrimary,
+                    ),
+                    label: Text(
+                      t(
+                        'Reminder times',
+                        'සිහිත්තම් වේලාවන්',
+                        'நினைவூட்டல் நேரங்கள்',
+                      ),
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        color: kPrimary,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: kPrimary, width: 1.5),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
                   ),
                 ),
               ],
@@ -222,6 +258,10 @@ class MedCard extends StatelessWidget {
                           ],
                         ),
                       ],
+                      if (med.pillsLeft != null) ...[
+                        const SizedBox(height: 6),
+                        _SupplyBadge(pillsLeft: med.pillsLeft!),
+                      ],
                     ],
                   ),
                 ),
@@ -285,7 +325,15 @@ class _SlotButton extends StatelessWidget {
     return OutlinedButton.icon(
       onPressed: () {
         tapFeedback();
-        med.takenToday[slot] = !taken;
+        final nextTaken = !taken;
+        med.takenToday[slot] = nextTaken;
+        if (med.pillsLeft != null) {
+          if (nextTaken && med.pillsLeft! > 0) {
+            med.pillsLeft = med.pillsLeft! - 1;
+          } else if (!nextTaken) {
+            med.pillsLeft = med.pillsLeft! + 1;
+          }
+        }
         Store.instance.saveMeds();
         onChanged();
       },
@@ -420,6 +468,157 @@ class _MedsProgressCard extends StatelessWidget {
   }
 }
 
+class _SupplyBadge extends StatelessWidget {
+  final int pillsLeft;
+
+  const _SupplyBadge({required this.pillsLeft});
+
+  @override
+  Widget build(BuildContext context) {
+    final low = pillsLeft <= 5;
+    final color = low ? kWarning : kTextDim;
+    final text = pillsLeft == 0
+        ? t('Out of pills — refill now', 'පෙති අවසන් — නැවත ගන්න', 'மாத்திரைகள் முடிந்தன — மீண்டும் வாங்கவும்')
+        : low
+        ? t('Only $pillsLeft left — refill soon', 'තව $pillsLeft පමණයි — ඉක්මනින් ගන්න', 'இன்னும் $pillsLeft மட்டுமே — விரைவில் வாங்கவும்')
+        : t('$pillsLeft pills left', 'පෙති $pillsLeft ඉතිරියි', '$pillsLeft மாத்திரைகள் உள்ளன');
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: low ? tintOf(kWarning) : kBg,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 15,
+          fontWeight: low ? FontWeight.w700 : FontWeight.w600,
+          color: color,
+        ),
+      ),
+    );
+  }
+}
+
+void _showReminderTimesSheet(
+  BuildContext context, {
+  required VoidCallback onSaved,
+}) {
+  final hours = Map<String, int>.from(Store.instance.slotHours);
+  const bounds = {
+    'Morning': (5, 11),
+    'Noon': (11, 15),
+    'Evening': (16, 20),
+    'Night': (19, 23),
+  };
+
+  String formatHour(int h) {
+    final h12 = h == 0 ? 12 : (h > 12 ? h - 12 : h);
+    return '$h12:00 ${h < 12 ? 'AM' : 'PM'}';
+  }
+
+  showBigSheet(
+    context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setSheet) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            t('Reminder times', 'සිහිත්තම් වේලාවන්', 'நினைவூட்டல் நேரங்கள்'),
+            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            t(
+              'Pick the hour for each daily reminder.',
+              'දිනපතා සිහිත්තම් සඳහා වේලාව තෝරන්න.',
+              'தினசரி நினைவூட்டலுக்கான நேரத்தைத் தேர்ந்தெடுக்கவும்.',
+            ),
+            style: const TextStyle(fontSize: 17, color: kTextDim),
+          ),
+          const SizedBox(height: 18),
+          for (final slot in daySlots) ...[
+            Builder(
+              builder: (_) {
+                final (minH, maxH) = bounds[slot]!;
+                final h = hours[slot] ?? defaultSlotHours[slot]!;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: ContentCard(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(slotIcon(slot), color: kPrimary, size: 28),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                slotLabel(slot),
+                                style: const TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              Text(
+                                formatHour(h),
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  color: kPrimary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: h > minH
+                              ? () => setSheet(() => hours[slot] = h - 1)
+                              : null,
+                          icon: const Icon(Icons.remove_circle_outline, size: 32),
+                          color: kPrimary,
+                        ),
+                        IconButton(
+                          onPressed: h < maxH
+                              ? () => setSheet(() => hours[slot] = h + 1)
+                              : null,
+                          icon: const Icon(Icons.add_circle_outline, size: 32),
+                          color: kPrimary,
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: () {
+                Store.instance.slotHours = hours;
+                Store.instance.saveSlotHours();
+                Notifications.instance.rescheduleAll();
+                Navigator.pop(ctx);
+                onSaved();
+              },
+              style: FilledButton.styleFrom(backgroundColor: kPrimary),
+              child: Text(t('Save times', 'වේලාවන් සුරකින්න', 'நேரங்களை சேமி')),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 void _showMedSheet(
   BuildContext context, {
   Medication? existing,
@@ -428,6 +627,9 @@ void _showMedSheet(
   final nameCtrl = TextEditingController(text: existing?.name ?? '');
   final doseCtrl = TextEditingController(text: existing?.dosage ?? '');
   final noteCtrl = TextEditingController(text: existing?.note ?? '');
+  final supplyCtrl = TextEditingController(
+    text: existing?.pillsLeft != null ? '${existing!.pillsLeft}' : '',
+  );
   final selected = <String>{...?existing?.times};
   final quickNotes = [
     t('After food', 'කෑමෙන් පසු', 'உணவுக்குப் பிறகு'),
@@ -501,6 +703,21 @@ void _showMedSheet(
                   ),
               ],
             ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: supplyCtrl,
+              style: const TextStyle(fontSize: 21),
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: t(
+                  'Pills in bottle (optional)',
+                  'බෝතලයේ පෙති ගණන (අවශ්‍ය නම්)',
+                  'பாட்டிலில் உள்ள மாத்திரைகள் (விருப்பம்)',
+                ),
+                labelStyle: const TextStyle(fontSize: 19),
+                border: const OutlineInputBorder(),
+              ),
+            ),
             const SizedBox(height: 20),
             Text(
               t('When to take it?', 'කවදාද ගන්නේ?', 'எப்போது எடுக்க வேண்டும்?'),
@@ -556,11 +773,16 @@ void _showMedSheet(
                       ? t('As directed', 'නියම කළ පරිදි', 'பரிந்துரைக்கப்பட்டபடி')
                       : doseCtrl.text.trim();
                   final noteText = noteCtrl.text.trim();
+                  final parsedSupply = int.tryParse(supplyCtrl.text.trim());
+                  final pillsLeft = (parsedSupply != null && parsedSupply >= 0)
+                      ? parsedSupply
+                      : null;
 
                   if (existing != null) {
                     existing.name = nameCtrl.text.trim();
                     existing.dosage = dosageText;
                     existing.note = noteText;
+                    existing.pillsLeft = pillsLeft;
                     existing.times = ordered;
                     existing.takenToday.removeWhere(
                       (k, _) => !ordered.contains(k),
@@ -571,6 +793,7 @@ void _showMedSheet(
                         name: nameCtrl.text.trim(),
                         dosage: dosageText,
                         note: noteText,
+                        pillsLeft: pillsLeft,
                         times: ordered,
                       ),
                     );

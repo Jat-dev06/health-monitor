@@ -7,6 +7,7 @@ class Medication {
   String name;
   String dosage; // e.g. "1 pill"
   String note; // e.g. "After food"
+  int? pillsLeft; // null = not tracked
   List<String> times; // subset of slots
   Map<String, bool>
   takenToday; // slot -> taken, keyed by yyyy-mm-dd handled outside
@@ -15,6 +16,7 @@ class Medication {
     required this.name,
     required this.dosage,
     this.note = '',
+    this.pillsLeft,
     required this.times,
     Map<String, bool>? takenToday,
   }) : takenToday = takenToday ?? {};
@@ -23,6 +25,7 @@ class Medication {
     'name': name,
     'dosage': dosage,
     'note': note,
+    if (pillsLeft != null) 'pillsLeft': pillsLeft,
     'times': times,
     'takenToday': takenToday,
   };
@@ -31,6 +34,7 @@ class Medication {
     name: j['name'] ?? '',
     dosage: j['dosage'] ?? '',
     note: j['note'] ?? '',
+    pillsLeft: j['pillsLeft'] as int?,
     times: List<String>.from(j['times'] ?? []),
     takenToday: Map<String, bool>.from(j['takenToday'] ?? {}),
   );
@@ -105,6 +109,8 @@ class Store {
   List<Medication> meds = [];
   List<VitalReading> vitals = [];
   List<Appointment> appointments = [];
+  // Adherence history: yyyy-mm-dd -> {'taken': n, 'total': m}
+  Map<String, Map<String, int>> history = {};
   String userName = '';
   String emergencyName = '';
   String emergencyPhone = '';
@@ -115,6 +121,7 @@ class Store {
   String lang = 'en';
   double textScale = 1.0;
   bool setupDone = true;
+  Map<String, int> slotHours = Map<String, int>.from(defaultSlotHours);
 
   Future<void> load() async {
     final sp = await SharedPreferences.getInstance();
@@ -134,12 +141,23 @@ class Store {
     allergies = sp.getString('allergies') ?? '';
     conditions = sp.getString('conditions') ?? '';
     lang = sp.getString('lang') ?? 'en';
+    final rawHours = sp.getString('slotHours');
+    if (rawHours != null) {
+      slotHours = {
+        ...defaultSlotHours,
+        ...Map<String, int>.from(jsonDecode(rawHours) as Map),
+      };
+    } else {
+      slotHours = Map<String, int>.from(defaultSlotHours);
+    }
     appointments =
         (jsonDecode(sp.getString('appointments') ?? '[]') as List)
             .map((e) => Appointment.fromJson(e))
             .toList();
     appointments.sort((a, b) => a.at.compareTo(b.at));
     textScale = sp.getDouble('textScale') ?? 1.0;
+    history = (jsonDecode(sp.getString('history') ?? '{}') as Map)
+        .map((k, v) => MapEntry(k as String, Map<String, int>.from(v)));
     final savedSetup = sp.getBool('setupDone');
     if (savedSetup != null) {
       setupDone = savedSetup;
@@ -167,7 +185,8 @@ class Store {
     return _resetDailyIfNeeded(sp, now: now);
   }
 
-  // Clear "taken" checkmarks once the day changes.
+  // Clear "taken" checkmarks once the day changes, recording the finished
+  // day into the adherence history first. Returns true if a rollover occurred.
   Future<bool> _resetDailyIfNeeded(
     SharedPreferences sp, {
     DateTime? now,
@@ -175,7 +194,27 @@ class Store {
     final today = now ?? DateTime.now();
     final key =
         '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
-    if (sp.getString('lastDay') == key) return false;
+    final lastDay = sp.getString('lastDay');
+    if (lastDay == key) return false;
+
+    // Record the finished day before wiping checkmarks.
+    if (lastDay != null) {
+      var taken = 0;
+      var total = 0;
+      for (final m in meds) {
+        for (final slot in m.times) {
+          total++;
+          if (m.takenToday[slot] == true) taken++;
+        }
+      }
+      if (total > 0) history[lastDay] = {'taken': taken, 'total': total};
+      final keys = history.keys.toList()..sort();
+      while (keys.length > 60) {
+        history.remove(keys.removeAt(0));
+      }
+      await sp.setString('history', jsonEncode(history));
+    }
+
     for (final m in meds) {
       m.takenToday = {};
     }
@@ -190,6 +229,7 @@ class Store {
       'meds',
       jsonEncode(meds.map((m) => m.toJson()).toList()),
     );
+    await sp.setString('history', jsonEncode(history));
   }
 
   Future<void> saveVitals() async {
@@ -225,6 +265,11 @@ class Store {
     await sp.setBool('setupDone', true);
   }
 
+  Future<void> saveSlotHours() async {
+    final sp = await SharedPreferences.getInstance();
+    await sp.setString('slotHours', jsonEncode(slotHours));
+  }
+
   Future<void> saveLang() async {
     final sp = await SharedPreferences.getInstance();
     await sp.setString('lang', lang);
@@ -245,4 +290,13 @@ class Store {
 }
 
 const daySlots = ['Morning', 'Noon', 'Evening', 'Night'];
+
+String dateKey(DateTime d) =>
+    '${d.year}-${d.month.toString().padLeft(2, "0")}-${d.day.toString().padLeft(2, "0")}';
+const defaultSlotHours = {
+  'Morning': 8,
+  'Noon': 13,
+  'Evening': 18,
+  'Night': 21,
+};
 const bloodTypes = ['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'];

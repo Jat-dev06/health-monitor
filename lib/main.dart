@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:share_plus/share_plus.dart';
 
 import 'appointments.dart';
 import 'emergency.dart';
@@ -387,10 +388,137 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 );
               },
             ),
+            if (totalSlots > 0 || store.vitals.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () => _shareWeeklySummary(store),
+                  icon: const Icon(Icons.ios_share, size: 26, color: kInfo),
+                  label: Text(
+                    t(
+                      'Send weekly summary to family',
+                      'සතිපතා සාරාංශය පවුලට යවන්න',
+                      'வாராந்திர சுருக்கத்தை குடும்பத்திற்கு அனுப்பு',
+                    ),
+                    style: const TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w700,
+                      color: kInfo,
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: kInfo, width: 1.5),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),
     );
+  }
+
+  void _shareWeeklySummary(Store store) {
+    tapFeedback();
+    final now = DateTime.now();
+    final lines = <String>[];
+
+    final who = store.userName.trim();
+    lines.add(
+      t(
+        who.isEmpty
+            ? 'Weekly health summary'
+            : "$who's weekly health summary",
+        who.isEmpty
+            ? 'සතිපතා සෞඛ්‍ය සාරාංශය'
+            : '$who ගේ සතිපතා සෞඛ්‍ය සාරාංශය',
+        who.isEmpty
+            ? 'வாராந்திர சுகாதார சுருக்கம்'
+            : '$who இன் வாராந்திர சுகாதார சுருக்கம்',
+      ),
+    );
+
+    // Adherence: history (6 days before today) + today's live counts.
+    final activeSlot = currentDaySlot(now);
+    final activeIdx = daySlots.indexOf(activeSlot);
+    var todayTaken = 0;
+    var todayTotal = 0;
+    final missedToday = <String>[];
+    for (final med in store.meds) {
+      for (final time in med.times) {
+        todayTotal++;
+        final idx = daySlots.indexOf(time);
+        if (med.takenToday[time] == true) {
+          todayTaken++;
+        } else if (idx <= activeIdx) {
+          missedToday.add('${med.name} (${slotLabel(time)})');
+        }
+      }
+    }
+    var weekTaken = todayTaken;
+    var weekTotal = todayTotal;
+    for (var d = 1; d <= 6; d++) {
+      final key = dateKey(now.subtract(Duration(days: d)));
+      final rec = store.history[key];
+      if (rec != null) {
+        weekTaken += rec['taken'] ?? 0;
+        weekTotal += rec['total'] ?? 0;
+      }
+    }
+    if (weekTotal > 0) {
+      final pct = ((weekTaken / weekTotal) * 100).round();
+      lines.add('');
+      lines.add(
+        t(
+          'Medicines: $weekTaken of $weekTotal doses ($pct%)',
+          'ඖෂධ: $weekTotal න් $weekTaken මාත්‍රා ($pct%)',
+          'மருந்துகள்: $weekTotal இல் $weekTaken மாத்திரைகள் ($pct%)',
+        ),
+      );
+    }
+    if (missedToday.isNotEmpty) {
+      lines.add(
+        t(
+          'Missed today: ${missedToday.join(', ')}',
+          'අද මඟහැරිණි: ${missedToday.join(', ')}',
+          'இன்று தவறவிட்டது: ${missedToday.join(', ')}',
+        ),
+      );
+    }
+
+    // Latest readings.
+    for (final type in ['bp', 'sugar', 'pulse']) {
+      final latest = store.vitals.where((v) => v.type == type).toList();
+      if (latest.isEmpty) continue;
+      final v = latest.first;
+      final when = formatWhen(v.at);
+      final label = switch (type) {
+        'bp' => t('Blood pressure', 'රුධිර පීඩනය', 'இரத்த அழுத்தம்'),
+        'sugar' => t('Blood sugar', 'රුධිර සීනි', 'இரத்த சர்க்கரை'),
+        _ => t('Heart rate', 'හෘද වේගය', 'இதயத் துடிப்பு'),
+      };
+      final value = type == 'bp' ? '${v.value1}/${v.value2}' : '${v.value1}';
+      lines.add('$label: $value ($when)');
+    }
+
+    // Next appointment.
+    final nextAppt = store.appointments
+        .where((a) => a.at.isAfter(now))
+        .firstOrNull;
+    if (nextAppt != null) {
+      final when = DateFormat('EEE, MMM d, h:mm a').format(nextAppt.at);
+      lines.add(
+        t(
+          'Next appointment: ${nextAppt.doctor} - $when',
+          'ඊළඟ හමුවීම: ${nextAppt.doctor} - $when',
+          'அடுத்த சந்திப்பு: ${nextAppt.doctor} - $when',
+        ),
+      );
+    }
+
+    SharePlus.instance.share(ShareParams(text: lines.join('\n')));
   }
 
   void _pickTextSize(BuildContext context) {

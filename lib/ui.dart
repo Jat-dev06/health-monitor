@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import 'l10n.dart';
+import 'store.dart';
 
 // Design system: warm, calm, senior-friendly sizes.
 // Minimum text 17px, minimum touch target 56px, high contrast.
@@ -39,12 +40,21 @@ IconData slotIcon(String slot) => switch (slot) {
   _ => Icons.bedtime_rounded,
 };
 
-String slotTimeHint(String slot) => switch (slot) {
-  'Morning' => '8:00 AM',
-  'Noon' => '1:00 PM',
-  'Evening' => '6:00 PM',
-  _ => '9:00 PM',
-};
+String slotTimeHint(String slot) {
+  final hour = Store.instance.slotHours[slot] ?? defaultSlotHours[slot] ?? 8;
+  final h12 = hour == 0 ? 12 : (hour > 12 ? hour - 12 : hour);
+  final suffix = hour < 12 ? 'AM' : 'PM';
+  return '$h12:00 $suffix';
+}
+
+String formatDateSafe(String pattern, DateTime dt) {
+  final code = Languages.instance.code;
+  try {
+    return DateFormat(pattern, code).format(dt);
+  } catch (_) {
+    return DateFormat(pattern).format(dt);
+  }
+}
 
 String currentDaySlot([DateTime? now]) {
   final h = (now ?? DateTime.now()).hour;
@@ -467,7 +477,7 @@ Future<bool> showConfirmDialog(
 String formatWhen(DateTime at) {
   final now = DateTime.now();
   final sameDay = at.year == now.year && at.month == now.month && at.day == now.day;
-  final time = DateFormat('h:mm a').format(at);
+  final time = formatDateSafe('h:mm a', at);
   if (sameDay) return '${t('Today', 'අද', 'இன்று')} $time';
-  return '${DateFormat('MMM d').format(at)} $time';
+  return '${formatDateSafe('MMM d', at)} $time';
 }

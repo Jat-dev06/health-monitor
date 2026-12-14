@@ -125,6 +125,7 @@ void main() {
     await tester.tap(find.textContaining('Morning'));
     await tester.pump();
 
+    await tester.ensureVisible(find.text('Save medicine'));
     await tester.tap(find.text('Save medicine'));
     await tester.pumpAndSettle();
 
@@ -153,6 +154,7 @@ void main() {
       find.widgetWithText(TextField, 'Medicine name'),
       'Aspirin Low Dose',
     );
+    await tester.ensureVisible(find.text('Save medicine'));
     await tester.tap(find.text('Save medicine'));
     await tester.pumpAndSettle();
 
@@ -308,6 +310,8 @@ void main() {
     final rolledNext = await Store.instance.checkDayRollover(now: nextDay);
     expect(rolledNext, isTrue);
     expect(med.takenToday, isEmpty);
+    // The finished day was recorded: 1 of 1 doses taken.
+    expect(Store.instance.history['2026-12-14'], {'taken': 1, 'total': 1});
   });
 
   testWidgets('all screens render without overflow at extra large text scale', (

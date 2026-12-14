@@ -1,6 +1,5 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
-import 'package:intl/intl.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -15,13 +14,6 @@ class Notifications {
 
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
-
-  static const slotHours = {
-    'Morning': 8,
-    'Noon': 13,
-    'Evening': 18,
-    'Night': 21,
-  };
 
   Future<void> init() async {
     try {
@@ -73,7 +65,7 @@ class Notifications {
       var id = 1;
       for (final slot in daySlots) {
         final names = medsBySlot[slot];
-        final hour = slotHours[slot];
+        final hour = Store.instance.slotHours[slot] ?? defaultSlotHours[slot];
         if (names == null || names.isEmpty || hour == null) continue;
         final slotText = slotLabel(slot);
         final listText = names.join(', ');
@@ -163,16 +155,17 @@ class Notifications {
     Appointment appt, {
     bool dayBeforeReminder = false,
   }) async {
+    final timeText = formatDateSafe('h:mm a', appt.at);
     final body = dayBeforeReminder
         ? t(
-            'Doctor visit tomorrow at ${DateFormat('h:mm a').format(appt.at)}',
-            'හෙට වෛද්‍ය හමුවීම ${DateFormat('h:mm a').format(appt.at)}',
-            'நாளை மருத்துவர் சந்திப்பு ${DateFormat('h:mm a').format(appt.at)}',
+            'Doctor visit tomorrow at $timeText',
+            'හෙට වෛද්‍ය හමුවීම $timeText',
+            'நாளை மருத்துவர் சந்திப்பு $timeText',
           )
         : t(
-            'Doctor visit at ${DateFormat('h:mm a').format(appt.at)}',
-            'වෛද්‍ය හමුවීම ${DateFormat('h:mm a').format(appt.at)}',
-            'மருத்துவர் சந்திப்பு ${DateFormat('h:mm a').format(appt.at)}',
+            'Doctor visit at $timeText',
+            'වෛද්‍ය හමුවීම $timeText',
+            'மருத்துவர் சந்திப்பு $timeText',
           );
     await _plugin.zonedSchedule(
       id: id,
