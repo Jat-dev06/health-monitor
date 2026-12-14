@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -10,11 +12,16 @@ import 'ui.dart';
 import 'vitals.dart';
 
 void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await Store.instance.load();
-  Languages.instance.code = Store.instance.lang;
-  await Notifications.instance.init();
-  runApp(const HealthMonitorApp());
+  await runZonedGuarded(() async {
+    WidgetsFlutterBinding.ensureInitialized();
+    await Store.instance.load();
+    Languages.instance.code = Store.instance.lang;
+    await Notifications.instance.init();
+    runApp(const HealthMonitorApp());
+  }, (error, stack) {
+    // ignore: avoid_print
+    print('STARTUP ERROR: $error\n$stack');
+  });
 }
 
 class HealthMonitorApp extends StatelessWidget {
@@ -24,20 +31,72 @@ class HealthMonitorApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: Languages.instance,
-      builder: (context, _) => MaterialApp(
-        key: ValueKey(Languages.instance.code),
-        title: 'My Health',
-        debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: kGreen),
-          scaffoldBackgroundColor: kBg,
-          // Comfortable reading size for everyone; layouts already use large text.
-          textTheme: Typography.material2021().black.apply(
-            bodyColor: const Color(0xFF222222),
+      builder: (context, _) {
+        final scheme = ColorScheme.fromSeed(seedColor: kPrimary);
+        return MaterialApp(
+          key: ValueKey(Languages.instance.code),
+          title: 'My Health',
+          debugShowCheckedModeBanner: false,
+          theme: ThemeData(
+            colorScheme: scheme,
+            scaffoldBackgroundColor: kBg,
+            textTheme: Typography.material2021().black.apply(
+              bodyColor: kText,
+              displayColor: kText,
+            ),
+            filledButtonTheme: FilledButtonThemeData(
+              style: FilledButton.styleFrom(
+                backgroundColor: kPrimary,
+                foregroundColor: Colors.white,
+                textStyle: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                ),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 18,
+                  horizontal: 24,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+            ),
+            outlinedButtonTheme: OutlinedButtonThemeData(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: kText,
+                textStyle: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                ),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 14,
+                  horizontal: 20,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+            ),
+            inputDecorationTheme: InputDecorationTheme(
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+              labelStyle: const TextStyle(fontSize: 19),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 18,
+                vertical: 18,
+              ),
+            ),
+            dialogTheme: const DialogThemeData(
+              backgroundColor: kCard,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.all(Radius.circular(20)),
+              ),
+            ),
           ),
-        ),
-        home: const HomePage(),
-      ),
+          home: const HomePage(),
+        );
+      },
     );
   }
 }
@@ -72,15 +131,28 @@ class _HomePageState extends State<HomePage> {
           : 'மாலை வணக்கம்!',
     );
 
+    // Medicine progress for today.
     final slotsNow = [
       if (now.hour < 11) 'Morning',
       if (now.hour >= 11 && now.hour < 15) 'Noon',
       if (now.hour >= 15 && now.hour < 20) 'Evening',
       if (now.hour >= 20) 'Night',
     ];
-    final dueCount = store.meds
-        .where((m) => m.times.any((t) => slotsNow.contains(t) && m.takenToday[t] != true))
-        .length;
+    final dueSlots = <String>{};
+    var takenToday = 0;
+    for (final med in store.meds) {
+      for (final time in med.times) {
+        if (slotsNow.contains(time) && med.takenToday[time] != true) {
+          dueSlots.add(time);
+        } else if (med.takenToday[time] == true) {
+          takenToday++;
+        }
+      }
+    }
+    final totalSlots = store.meds.fold<int>(
+      0,
+      (sum, m) => sum + m.times.length,
+    );
 
     return Scaffold(
       backgroundColor: kBg,
@@ -88,66 +160,79 @@ class _HomePageState extends State<HomePage> {
         onRefresh: () async => setState(() {}),
         child: ListView(
           padding: EdgeInsets.only(
-            top: MediaQuery.paddingOf(context).top + 24,
+            top: MediaQuery.paddingOf(context).top + 12,
             left: 20,
             right: 20,
             bottom: 40,
           ),
           children: [
+            // Brand row
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        greeting,
-                        style: const TextStyle(
-                          fontSize: 40,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF222222),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        DateFormat('EEEE, MMMM d').format(now),
-                        style: const TextStyle(
-                          fontSize: 22,
-                          color: Color(0xFF666666),
-                        ),
-                      ),
-                    ],
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: kPrimary,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.health_and_safety_rounded,
+                    color: Colors.white,
+                    size: 26,
                   ),
                 ),
+                const SizedBox(width: 12),
+                const Text(
+                  'My Health',
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                    color: kPrimary,
+                    letterSpacing: -0.3,
+                  ),
+                ),
+                const Spacer(),
                 IconButton(
                   onPressed: () => _pickLanguage(context),
-                  icon: const Icon(Icons.language, size: 36),
-                  color: const Color(0xFF666666),
+                  icon: const Icon(Icons.language, size: 34),
+                  color: kTextDim,
                   tooltip: t('Language', 'භාෂාව', 'மொழி'),
                 ),
               ],
             ),
             const SizedBox(height: 24),
-            if (dueCount > 0)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 20),
-                child: Text(
-                  dueCount == 1
-                      ? t('1 medicine to take now', 'දැන් ගත යුතු ඖෂධ 1', 'இப்போது எடுக்க வேண்டிய மருந்து 1')
-                      : t('$dueCount medicines to take now', 'දැන් ගත යුතු ඖෂධ $dueCount', 'இப்போது எடுக்க வேண்டிய மருந்துகள் $dueCount'),
-                  style: const TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: kRed,
-                  ),
-                ),
+            Text(
+              greeting,
+              style: const TextStyle(
+                fontSize: 36,
+                fontWeight: FontWeight.w700,
+                color: kText,
+                letterSpacing: -0.5,
               ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              DateFormat('EEEE, MMMM d').format(now),
+              style: const TextStyle(fontSize: 20, color: kTextDim),
+            ),
+            const SizedBox(height: 24),
+
+            // Today summary
+            if (store.meds.isNotEmpty) ...[
+              if (dueSlots.isNotEmpty)
+                _TodayAlert(count: dueSlots.length)
+              else
+                _TodayDone(),
+              const SizedBox(height: 24),
+            ],
+
+            // Actions
             BigCard(
               icon: Icons.medication_rounded,
               title: t('My Medicines', 'මගේ ඖෂධ', 'என் மருந்துகள்'),
               subtitle: t('Take my pills', 'ඖෂධ ගන්න', 'மருந்து எடுக்க'),
-              color: kGreen,
+              color: kPrimary,
               onTap: () async {
                 await Navigator.push(
                   context,
@@ -164,7 +249,7 @@ class _HomePageState extends State<HomePage> {
                 'රුධිර පීඩනය, සීනි, හෘදය',
                 'இரத்த அழுத்தம், சர்க்கரை, இதயம்',
               ),
-              color: kBlue,
+              color: kInfo,
               onTap: () async {
                 await Navigator.push(
                   context,
@@ -177,7 +262,7 @@ class _HomePageState extends State<HomePage> {
               icon: Icons.emergency_rounded,
               title: t('Get Help', 'උදව් ලබන්න', 'உதவி பெற'),
               subtitle: t('Call for help fast', 'වේගයෙන් උදව් ලබා ගන්න', 'விரைவாக உதவி பெற'),
-              color: kRed,
+              color: kEmergency,
               onTap: () {
                 Navigator.push(
                   context,
@@ -185,6 +270,19 @@ class _HomePageState extends State<HomePage> {
                 );
               },
             ),
+            if (totalSlots > 0) ...[
+              const SizedBox(height: 8),
+              Center(
+                child: Text(
+                  t(
+                    '$takenToday of $totalSlots doses taken today',
+                    'අද දින මිට කර ඇත: $takenToday/$totalSlots',
+                    'இன்று எடுத்துள்ளது: $takenToday/$totalSlots',
+                  ),
+                  style: const TextStyle(fontSize: 16, color: kTextDim),
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -197,7 +295,7 @@ class _HomePageState extends State<HomePage> {
       builder: (ctx) => SimpleDialog(
         title: Text(
           t('Language', 'භාෂාව', 'மொழி'),
-          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+          style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700),
         ),
         children: [
           for (final (code, label) in [
@@ -214,18 +312,114 @@ class _HomePageState extends State<HomePage> {
               },
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.bold,
-                    color: Languages.instance.code == code
-                        ? kGreen
-                        : const Color(0xFF222222),
-                  ),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 36,
+                      child: Languages.instance.code == code
+                          ? const Icon(
+                              Icons.check_circle,
+                              color: kPrimary,
+                              size: 30,
+                            )
+                          : null,
+                    ),
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 25,
+                        fontWeight: FontWeight.w600,
+                        color: Languages.instance.code == code
+                            ? kPrimary
+                            : kText,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Red-tinted card: medicines due right now.
+class _TodayAlert extends StatelessWidget {
+  final int count;
+
+  const _TodayAlert({required this.count});
+
+  @override
+  Widget build(BuildContext context) {
+    return ContentCard(
+      borderColor: const Color(0xFFF2C6C2),
+      child: Row(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: tintOf(kEmergency),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const Icon(
+              Icons.alarm_rounded,
+              color: kEmergency,
+              size: 30,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Text(
+              count == 1
+                  ? t('1 medicine to take now', 'දැන් ගත යුතු ඖෂධ 1', 'இப்போது எடுக்க வேண்டிய மருந்து 1')
+                  : t('$count medicines to take now', 'දැන් ගත යුතු ඖෂධ $count', 'இப்போது எடுக்க வேண்டிய மருந்துகள் $count'),
+              style: const TextStyle(
+                fontSize: 21,
+                fontWeight: FontWeight.w700,
+                color: kEmergency,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Green-tinted card: everything taken today.
+class _TodayDone extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return ContentCard(
+      borderColor: const Color(0xFFBFDCD5),
+      child: Row(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: tintOf(kPrimary),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const Icon(
+              Icons.check_circle_rounded,
+              color: kPrimary,
+              size: 30,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Text(
+              t('All medicines taken — well done!', 'සියලු ඖෂධ ගත්තා — සුබ පැතුම්!', 'எல்லா மருந்தும் எடுத்துவிட்டீர்கள் — வாழ்த்துகள்!'),
+              style: const TextStyle(
+                fontSize: 21,
+                fontWeight: FontWeight.w700,
+                color: kPrimary,
+              ),
+            ),
+          ),
         ],
       ),
     );

@@ -19,7 +19,7 @@ class _MedsPageState extends State<MedsPage> {
   Widget build(BuildContext context) {
     return BigPage(
       title: t('My Medicines', 'මගේ ඖෂධ', 'என் மருந்துகள்'),
-      color: kGreen,
+      color: kPrimary,
       body: store.meds.isEmpty
           ? const EmptyMeds()
           : ListView(
@@ -49,7 +49,7 @@ class EmptyMeds extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.medication_rounded, size: 90, color: kGreen),
+            const Icon(Icons.medication_rounded, size: 90, color: kPrimary),
             const SizedBox(height: 20),
             Text(
               t('No medicines yet', 'තවම ඖෂධ නැත', 'இன்னும் மருந்துகள் இல்லை'),
@@ -63,7 +63,7 @@ class EmptyMeds extends StatelessWidget {
                 'உங்கள் மருந்துகளை இங்கே\nசேர்க்க குடும்பத்தினரிடம் கேளுங்கள்.',
               ),
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 20, color: Color(0xFF666666)),
+              style: const TextStyle(fontSize: 20, color: kTextDim),
             ),
             const SizedBox(height: 30),
             _AddMedButton(onAdded: () {}),
@@ -82,38 +82,36 @@ class MedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 20),
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: const [
-          BoxShadow(color: Colors.black12, blurRadius: 6, offset: Offset(0, 2)),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            med.name,
-            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            med.dosage,
-            style: const TextStyle(fontSize: 20, color: Color(0xFF666666)),
-          ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: [
-              for (final slot in med.times)
-                _SlotButton(med: med, slot: slot, onChanged: onChanged),
-            ],
-          ),
-        ],
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: ContentCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              med.name,
+              style: const TextStyle(
+                fontSize: 25,
+                fontWeight: FontWeight.w700,
+                color: kText,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              med.dosage,
+              style: const TextStyle(fontSize: 19, color: kTextDim),
+            ),
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                for (final slot in med.times)
+                  _SlotButton(med: med, slot: slot, onChanged: onChanged),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -142,19 +140,20 @@ class _SlotButton extends StatelessWidget {
       },
       icon: Icon(
         taken ? Icons.check_circle : Icons.circle_outlined,
-        size: 30,
-        color: taken ? kGreen : Colors.grey,
+        size: 28,
+        color: taken ? kPrimary : kTextDim,
       ),
       label: Text(
         label,
         style: TextStyle(
-          fontSize: 22,
-          fontWeight: FontWeight.bold,
-          color: taken ? kGreen : const Color(0xFF444444),
+          fontSize: 21,
+          fontWeight: FontWeight.w700,
+          color: taken ? kPrimary : kText,
         ),
       ),
       style: OutlinedButton.styleFrom(
-        side: BorderSide(color: taken ? kGreen : Colors.grey, width: 2),
+        backgroundColor: taken ? tintOf(kPrimary) : Colors.white,
+        side: BorderSide(color: taken ? kPrimary : kBorder, width: 1.5),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       ),
     );
@@ -178,7 +177,7 @@ class _AddMedButton extends StatelessWidget {
           style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
         ),
         style: FilledButton.styleFrom(
-          backgroundColor: kGreen,
+          backgroundColor: kPrimary,
           padding: const EdgeInsets.symmetric(vertical: 18),
         ),
       ),
@@ -276,7 +275,7 @@ class _AddMedButton extends StatelessWidget {
                           'කරුණාකර ඖෂධයේ නම ලියා දිනක වේලාවක් අඩුවෙන් එකක්වත් තෝරන්න.',
                           'மருந்தின் பெயரை எழுதி, நாளில் ஒரு நேரத்தையாவது தேர்ந்தெடுக்கவும்.',
                         ),
-                        color: kRed,
+                        color: kEmergency,
                       );
                       return;
                     }
@@ -295,7 +294,7 @@ class _AddMedButton extends StatelessWidget {
                     onAdded();
                   },
                   style: FilledButton.styleFrom(
-                    backgroundColor: kGreen,
+                    backgroundColor: kPrimary,
                     padding: const EdgeInsets.symmetric(vertical: 16),
                   ),
                   child: Text(

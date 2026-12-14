@@ -3,12 +3,23 @@ import 'package:intl/intl.dart';
 
 import 'l10n.dart';
 
-// Shared senior-friendly building blocks: big text, big targets, high contrast.
+// Design system: professional look, senior-friendly sizes.
+// Minimum text 18px, minimum touch target 56px, high contrast.
 
-const kGreen = Color(0xFF1B7A3D);
-const kBlue = Color(0xFF1565C0);
-const kRed = Color(0xFFC62828);
-const kBg = Color(0xFFF4F1EA);
+// Brand colors
+const kPrimary = Color(0xFF0F6B5C); // deep teal — medicines, general
+const kInfo = Color(0xFF23527C); // deep navy — vitals & data
+const kEmergency = Color(0xFFB3261E); // emergency red only
+
+// Neutrals
+const kBg = Color(0xFFF5F6F8);
+const kCard = Color(0xFFFFFFFF);
+const kBorder = Color(0xFFE3E6EA);
+const kText = Color(0xFF1B1F24);
+const kTextDim = Color(0xFF5C6670);
+
+// Tints (icon tiles, selected states)
+Color tintOf(Color color) => Color.alphaBlend(color.withAlpha(24), Colors.white);
 
 String slotLabel(String slot) => switch (slot) {
   'Morning' => t('Morning', 'උදේ', 'காலை'),
@@ -17,7 +28,7 @@ String slotLabel(String slot) => switch (slot) {
   _ => t('Night', 'රාත්‍රි', 'இரவு'),
 };
 
-/// Big full-width card button used on the home screen.
+/// Primary action card for the home screen.
 class BigCard extends StatelessWidget {
   final IconData icon;
   final String title;
@@ -37,19 +48,31 @@ class BigCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
+      padding: const EdgeInsets.only(bottom: 16),
       child: Material(
-        color: color,
-        borderRadius: BorderRadius.circular(24),
+        color: kCard,
+        borderRadius: BorderRadius.circular(20),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(20),
           child: Container(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: kBorder),
+            ),
             child: Row(
               children: [
-                Icon(icon, size: 56, color: Colors.white),
-                const SizedBox(width: 20),
+                Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                    color: tintOf(color),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Icon(icon, size: 38, color: color),
+                ),
+                const SizedBox(width: 18),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -57,23 +80,20 @@ class BigCard extends StatelessWidget {
                       Text(
                         title,
                         style: const TextStyle(
-                          fontSize: 28,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                          fontSize: 25,
+                          fontWeight: FontWeight.w700,
+                          color: kText,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 3),
                       Text(
                         subtitle,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          color: Colors.white,
-                        ),
+                        style: const TextStyle(fontSize: 17, color: kTextDim),
                       ),
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right, size: 40, color: Colors.white),
+                const Icon(Icons.chevron_right, size: 34, color: kTextDim),
               ],
             ),
           ),
@@ -83,19 +103,39 @@ class BigCard extends StatelessWidget {
   }
 }
 
-/// Screen header with a huge back button.
+/// Small uppercase section label.
+class SectionLabel extends StatelessWidget {
+  final String text;
+
+  const SectionLabel({super.key, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text.toUpperCase(),
+      style: const TextStyle(
+        fontSize: 15,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 1.2,
+        color: kTextDim,
+      ),
+    );
+  }
+}
+
+/// Screen header with a large back button.
 class BigHeader extends StatelessWidget {
   final String title;
   final Color color;
 
-  const BigHeader({super.key, required this.title, this.color = kGreen});
+  const BigHeader({super.key, required this.title, this.color = kPrimary});
 
   @override
   Widget build(BuildContext context) {
     return Container(
       color: color,
       padding: EdgeInsets.only(
-        top: MediaQuery.paddingOf(context).top + 8,
+        top: MediaQuery.paddingOf(context).top + 10,
         left: 8,
         right: 16,
         bottom: 16,
@@ -105,7 +145,7 @@ class BigHeader extends StatelessWidget {
           IconButton(
             onPressed: () => Navigator.pop(context),
             icon: const Icon(Icons.arrow_back, color: Colors.white),
-            iconSize: 40,
+            iconSize: 38,
             tooltip: t('Back', 'ආපසු', 'பின்செல்'),
           ),
           const SizedBox(width: 8),
@@ -113,8 +153,8 @@ class BigHeader extends StatelessWidget {
             child: Text(
               title,
               style: const TextStyle(
-                fontSize: 30,
-                fontWeight: FontWeight.bold,
+                fontSize: 28,
+                fontWeight: FontWeight.w700,
                 color: Colors.white,
               ),
             ),
@@ -152,18 +192,56 @@ class BigPage extends StatelessWidget {
   }
 }
 
+/// White content card used across screens.
+class ContentCard extends StatelessWidget {
+  final Widget child;
+  final EdgeInsets padding;
+  final Color? borderColor;
+
+  const ContentCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(20),
+    this.borderColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: kCard,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: borderColor ?? kBorder),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0D000000),
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: child,
+    );
+  }
+}
+
 /// Large friendly dialog with one huge OK button.
 Future<void> showBigDialog(
   BuildContext context, {
   required String title,
   required String message,
-  Color color = kGreen,
+  Color color = kPrimary,
 }) {
   return showDialog(
     context: context,
     builder: (_) => AlertDialog(
-      title: Text(title, style: const TextStyle(fontSize: 26)),
-      content: Text(message, style: const TextStyle(fontSize: 22)),
+      backgroundColor: kCard,
+      title: Text(
+        title,
+        style: const TextStyle(fontSize: 25, color: kText),
+      ),
+      content: Text(message, style: const TextStyle(fontSize: 21, color: kText)),
       actionsPadding: const EdgeInsets.all(12),
       actions: [
         TextButton(
@@ -171,8 +249,8 @@ Future<void> showBigDialog(
           child: Text(
             t('OK', 'හරි', 'சரி'),
             style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
+              fontSize: 23,
+              fontWeight: FontWeight.w700,
               color: color,
             ),
           ),

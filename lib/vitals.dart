@@ -30,7 +30,7 @@ class _VitalsPageState extends State<VitalsPage> {
   Widget build(BuildContext context) {
     return BigPage(
       title: t('My Numbers', 'මගේ අංක', 'என் எண்கள்'),
-      color: kBlue,
+      color: kInfo,
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
@@ -38,7 +38,7 @@ class _VitalsPageState extends State<VitalsPage> {
             icon: Icons.speed_rounded,
             title: t('Blood Pressure', 'රුධිර පීඩනය', 'இரத்த அழுத்தம்'),
             subtitle: t('Two numbers, like 120 over 80', 'අංක දෙකක්, උදා 120/80', 'இரண்டு எண்கள், எ.கா. 120/80'),
-            color: kBlue,
+            color: kInfo,
             onTap: () => _openRecorder(context, 'bp'),
           ),
           BigCard(
@@ -70,7 +70,7 @@ class _VitalsPageState extends State<VitalsPage> {
                   'තවම කිසිවක් සටහන් කර නැත.\nඉහත බොත්තමක් තෝරන්න.',
                   'இன்னும் எதுவும் பதிவு செய்யப்படவில்லை.\nமேலே உள்ள பொத்தானைத் தேர்ந்தெடுக்கவும்.',
                 ),
-                style: const TextStyle(fontSize: 20, color: Color(0xFF666666)),
+                style: const TextStyle(fontSize: 20, color: kTextDim),
               ),
             )
           else
@@ -90,7 +90,7 @@ class _VitalsPageState extends State<VitalsPage> {
                   ),
                 ),
                 style: FilledButton.styleFrom(
-                  backgroundColor: kBlue,
+                  backgroundColor: kInfo,
                   padding: const EdgeInsets.symmetric(vertical: 18),
                 ),
               ),
@@ -128,39 +128,51 @@ class _ReadingTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.check_circle, color: kGreen, size: 30),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                Text(
-                  formatWhen(v.at),
-                  style: const TextStyle(
-                    fontSize: 16,
-                    color: Color(0xFF666666),
-                  ),
-                ),
-              ],
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: ContentCard(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: tintOf(kInfo),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                switch (v.type) {
+                  'bp' => Icons.speed_rounded,
+                  'sugar' => Icons.water_drop_rounded,
+                  _ => Icons.favorite_rounded,
+                },
+                color: kInfo,
+                size: 26,
+              ),
             ),
-          ),
-        ],
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      color: kText,
+                    ),
+                  ),
+                  Text(
+                    formatWhen(v.at),
+                    style: const TextStyle(fontSize: 16, color: kTextDim),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -221,7 +233,7 @@ class _VitalsRecorderPageState extends State<VitalsRecorderPage> {
     final isBp = widget.type == 'bp';
     return BigPage(
       title: title,
-      color: kBlue,
+      color: kInfo,
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
@@ -266,11 +278,11 @@ class _VitalsRecorderPageState extends State<VitalsRecorderPage> {
                     'ඔබේ කියවීම සුරැකුණි.',
                     'உங்கள் அளவீடு சேமிக்கப்பட்டது.',
                   ),
-                  color: kGreen,
+                  color: kPrimary,
                 );
               },
               style: FilledButton.styleFrom(
-                backgroundColor: kGreen,
+                backgroundColor: kPrimary,
                 padding: const EdgeInsets.symmetric(vertical: 20),
               ),
               child: Text(
@@ -288,7 +300,7 @@ class _VitalsRecorderPageState extends State<VitalsRecorderPage> {
               onPressed: () => Navigator.pop(context),
               child: Text(
                 t('Cancel', 'අවලංගු කරන්න', 'ரத்து செய்'),
-                style: const TextStyle(fontSize: 22, color: Color(0xFF666666)),
+                style: const TextStyle(fontSize: 22, color: kTextDim),
               ),
             ),
           ),
@@ -313,17 +325,16 @@ class _Stepper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-      ),
+    return ContentCard(
       child: Column(
         children: [
           Text(
             label,
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            style: const TextStyle(
+              fontSize: 21,
+              fontWeight: FontWeight.w700,
+              color: kText,
+            ),
           ),
           const SizedBox(height: 14),
           Row(
@@ -337,8 +348,9 @@ class _Stepper extends StatelessWidget {
                   child: Text(
                     '$value',
                     style: const TextStyle(
-                      fontSize: 56,
-                      fontWeight: FontWeight.bold,
+                      fontSize: 54,
+                      fontWeight: FontWeight.w700,
+                      color: kText,
                     ),
                   ),
                 ),
@@ -366,7 +378,7 @@ class _RoundBtn extends StatelessWidget {
       child: FilledButton(
         onPressed: onPressed,
         style: FilledButton.styleFrom(
-          backgroundColor: kBlue,
+          backgroundColor: kInfo,
           shape: const CircleBorder(),
           padding: EdgeInsets.zero,
         ),

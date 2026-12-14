@@ -19,7 +19,7 @@ class _EmergencyPageState extends State<EmergencyPage> {
   Widget build(BuildContext context) {
     return BigPage(
       title: t('Get Help', 'උදව් ලබන්න', 'உதவி பெற'),
-      color: kRed,
+      color: kEmergency,
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
@@ -30,7 +30,7 @@ class _EmergencyPageState extends State<EmergencyPage> {
             child: FilledButton(
               onPressed: () => _sos(context),
               style: FilledButton.styleFrom(
-                backgroundColor: kRed,
+                backgroundColor: kEmergency,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(28),
                 ),
@@ -55,12 +55,7 @@ class _EmergencyPageState extends State<EmergencyPage> {
           const SizedBox(height: 28),
           _ContactCard(onChanged: () => setState(() {})),
           const SizedBox(height: 20),
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-            ),
+          ContentCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -99,7 +94,7 @@ class _EmergencyPageState extends State<EmergencyPage> {
           '"මගේ උදවුකරු" භාවිතයෙන් දුරකථන අංකය සුරැකීමට පවුලේ අයගෙන් ඉල්ලන්න.',
           '"என் உதவியாளர்" பயன்படுத்தி தொலைபேசி எண்ணை சேமிக்க குடும்பத்தினரிடம் கேளுங்கள்.',
         ),
-        color: kRed,
+        color: kEmergency,
       );
       return;
     }
@@ -128,7 +123,7 @@ class _EmergencyPageState extends State<EmergencyPage> {
             onPressed: () => Navigator.pop(ctx),
             child: Text(
               t('Not now', 'දැන් නැත', 'இப்போது இல்லை'),
-              style: const TextStyle(fontSize: 22, color: Color(0xFF666666)),
+              style: const TextStyle(fontSize: 22, color: kTextDim),
             ),
           ),
           TextButton(
@@ -144,7 +139,7 @@ class _EmergencyPageState extends State<EmergencyPage> {
               style: const TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
-                color: kRed,
+                color: kEmergency,
               ),
             ),
           ),
@@ -163,13 +158,8 @@ class _ContactCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final store = Store.instance;
     final hasContact = store.emergencyPhone.isNotEmpty;
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: kRed, width: 2),
-      ),
+    return ContentCard(
+      borderColor: kEmergency,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -192,7 +182,7 @@ class _ContactCard extends StatelessWidget {
               icon: Icon(
                 hasContact ? Icons.edit : Icons.person_add,
                 size: 30,
-                color: kRed,
+                color: kEmergency,
               ),
               label: Text(
                 hasContact
@@ -201,11 +191,11 @@ class _ContactCard extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
-                  color: kRed,
+                  color: kEmergency,
                 ),
               ),
               style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: kRed, width: 2),
+                side: const BorderSide(color: kEmergency, width: 2),
                 padding: const EdgeInsets.symmetric(vertical: 14),
               ),
             ),
@@ -273,7 +263,7 @@ class _ContactCard extends StatelessWidget {
                         'කරුණාකර නමක් සහ දුරකථන අංකයක් ලියන්න.',
                         'பெயர் மற்றும் தொலைபேசி எண்ணை எழுதவும்.',
                       ),
-                      color: kRed,
+                      color: kEmergency,
                     );
                     return;
                   }
@@ -284,7 +274,7 @@ class _ContactCard extends StatelessWidget {
                   onChanged();
                 },
                 style: FilledButton.styleFrom(
-                  backgroundColor: kRed,
+                  backgroundColor: kEmergency,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                 ),
                 child: Text(
