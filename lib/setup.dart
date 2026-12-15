@@ -208,6 +208,7 @@ class _SetupPageState extends State<SetupPage> {
           children: [
             for (final (code, label) in [
               ('en', 'English'),
+              ('ms', 'Bahasa Melayu'),
               ('si', 'සිංහල'),
               ('ta', 'தமிழ்'),
             ])
