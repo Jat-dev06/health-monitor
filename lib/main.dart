@@ -14,6 +14,7 @@ import 'setup.dart';
 import 'store.dart';
 import 'ui.dart';
 import 'vitals.dart';
+import 'widget_bridge.dart';
 
 void main() async {
   await runZonedGuarded(() async {
@@ -21,6 +22,8 @@ void main() async {
     await Store.instance.load();
     Languages.instance.code = Store.instance.lang;
     Languages.instance.textScale = Store.instance.textScale;
+    Store.instance.onMedsChanged = WidgetBridge.pushNextDose;
+    await WidgetBridge.pushNextDose();
     await Notifications.instance.init();
     runApp(const HealthMonitorApp());
   }, (error, stack) {
@@ -632,6 +635,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 Store.instance.saveLang();
                 Notifications.instance.rescheduleAll();
                 Notifications.instance.rescheduleAppointmentReminders();
+                WidgetBridge.pushNextDose();
                 Navigator.pop(ctx);
               },
               child: Padding(

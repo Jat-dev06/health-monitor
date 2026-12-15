@@ -234,7 +234,12 @@ class Store {
       jsonEncode(meds.map((m) => m.toJson()).toList()),
     );
     await sp.setString('history', jsonEncode(history));
+    onMedsChanged?.call();
   }
+
+  /// Invoked whenever medicine data changes (add/edit/delete/taken/slots).
+  /// Used to refresh the home-screen widget.
+  void Function()? onMedsChanged;
 
   Future<void> saveVitals() async {
     final sp = await SharedPreferences.getInstance();
@@ -272,6 +277,7 @@ class Store {
   Future<void> saveSlotHours() async {
     final sp = await SharedPreferences.getInstance();
     await sp.setString('slotHours', jsonEncode(slotHours));
+    onMedsChanged?.call();
   }
 
   Future<void> saveLang() async {
