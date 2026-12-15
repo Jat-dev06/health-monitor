@@ -56,19 +56,20 @@ class Notifications {
           await _plugin.cancel(id: p.id);
         }
       }
-      final medsBySlot = <String, List<String>>{};
+      final medsBySlot = <String, List<Medication>>{};
       for (final med in Store.instance.meds) {
         for (final slot in med.times) {
-          medsBySlot.putIfAbsent(slot, () => []).add(med.name);
+          medsBySlot.putIfAbsent(slot, () => []).add(med);
         }
       }
       var id = 1;
       for (final slot in daySlots) {
-        final names = medsBySlot[slot];
+        final meds = medsBySlot[slot];
         final hour = Store.instance.slotHours[slot] ?? defaultSlotHours[slot];
-        if (names == null || names.isEmpty || hour == null) continue;
+        if (meds == null || meds.isEmpty || hour == null) continue;
         final slotText = slotLabel(slot);
-        final listText = names.join(', ');
+        final listText = meds.map((m) => m.name).join(', ');
+        final hasAlarm = meds.any((m) => m.alarm);
         await _plugin.zonedSchedule(
           id: id++,
           title: t(
@@ -83,18 +84,33 @@ class Notifications {
           ),
           scheduledDate: _nextInstanceOf(hour),
           notificationDetails: NotificationDetails(
-            android: AndroidNotificationDetails(
-              'meds',
-              t('Medicine reminders', 'ඖෂධ සිහිත්තම්', 'மருந்து நினைவூட்டல்கள்'),
-              channelDescription: t(
-                'Daily reminders to take medicines',
-                'දිනපතා ඖෂධ ගැනීමට සිහිත්තම්',
-                'தினசரி மருந்து எடுக்கும் நினைவூட்டல்கள்',
-              ),
-              importance: Importance.high,
-              priority: Priority.high,
-            ),
-            iOS: const DarwinNotificationDetails(),
+            android: hasAlarm
+                ? const AndroidNotificationDetails(
+                    'meds-alarm',
+                    'Medicine alarms',
+                    channelDescription:
+                        'Loud alarms for medicines that must not be missed',
+                    importance: Importance.max,
+                    priority: Priority.max,
+                    category: AndroidNotificationCategory.alarm,
+                    fullScreenIntent: true,
+                    playSound: true,
+                    sound: RawResourceAndroidNotificationSound('alarm'),
+                    audioAttributesUsage: AudioAttributesUsage.alarm,
+                    autoCancel: true,
+                  )
+                : AndroidNotificationDetails(
+                    'meds',
+                    t('Medicine reminders', 'ඖෂධ සිහිත්තම්', 'மருந்து நினைவூட்டல்கள்'),
+                    channelDescription: t(
+                      'Daily reminders to take medicines',
+                      'දිනපතා ඖෂධ ගැනීමට සිහිත්තම්',
+                      'தினசரி மருந்து எடுக்கும் நினைவூட்டல்கள்',
+                    ),
+                    importance: Importance.high,
+                    priority: Priority.high,
+                  ),
+            iOS: const DarwinNotificationDetails(presentSound: true),
           ),
           matchDateTimeComponents: DateTimeComponents.time,
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,

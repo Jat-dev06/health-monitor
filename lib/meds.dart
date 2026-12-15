@@ -305,6 +305,38 @@ class MedCard extends StatelessWidget {
                         const SizedBox(height: 6),
                         _SupplyBadge(pillsLeft: med.pillsLeft!),
                       ],
+                      if (med.alarm) ...[
+                        const SizedBox(height: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: tintOf(kEmergency),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.alarm_on_rounded,
+                                size: 18,
+                                color: kEmergency,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                t('Loud alarm', 'හඩ් අනතුරු ඇඟවීම', 'சத்தமான அலாரம்'),
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: kEmergency,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -674,6 +706,7 @@ void _showMedSheet(
     text: existing?.pillsLeft != null ? '${existing!.pillsLeft}' : '',
   );
   final selected = <String>{...?existing?.times};
+  var alarmOn = existing?.alarm ?? false;
   final quickNotes = [
     t('After food', 'කෑමෙන් පසු', 'உணவுக்குப் பிறகு'),
     t('Before food', 'කෑමට පෙර', 'உணவுக்கு முன்'),
@@ -761,7 +794,30 @@ void _showMedSheet(
                 border: const OutlineInputBorder(),
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 12),
+            SwitchListTile(
+              value: alarmOn,
+              onChanged: (v) => setSheet(() => alarmOn = v),
+              activeThumbColor: kEmergency,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+              title: Text(
+                t('Loud alarm', 'හඩ් අනතුරු ඇඟවීම', 'சத்தமான அலாரம்'),
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  color: kText,
+                ),
+              ),
+              subtitle: Text(
+                t(
+                  'Rings loudly until stopped — for medicines that must never be missed.',
+                  'නවත්වන තුරු හඩ් නඟා නාද කරයි — කිසිවිටෙක මඟ නොහැරිය යුතු ඖෂධ සඳහා.',
+                  'நிற்கும் வரை சத்தமாக ஒலிக்கும் — எப்பக்காவது தவறக்கூடாத மருந்துகளுக்கு.',
+                ),
+                style: const TextStyle(fontSize: 16, color: kTextDim),
+              ),
+            ),
+            const SizedBox(height: 12),
             Text(
               t('When to take it?', 'කවදාද ගන්නේ?', 'எப்போது எடுக்க வேண்டும்?'),
               style: const TextStyle(
@@ -826,6 +882,7 @@ void _showMedSheet(
                     existing.dosage = dosageText;
                     existing.note = noteText;
                     existing.pillsLeft = pillsLeft;
+                    existing.alarm = alarmOn;
                     existing.times = ordered;
                     existing.takenToday.removeWhere(
                       (k, _) => !ordered.contains(k),
@@ -837,6 +894,7 @@ void _showMedSheet(
                         dosage: dosageText,
                         note: noteText,
                         pillsLeft: pillsLeft,
+                        alarm: alarmOn,
                         times: ordered,
                       ),
                     );

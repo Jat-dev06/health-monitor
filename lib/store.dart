@@ -8,6 +8,7 @@ class Medication {
   String dosage; // e.g. "1 pill"
   String note; // e.g. "After food"
   int? pillsLeft; // null = not tracked
+  bool alarm; // loud alarm instead of a normal reminder
   List<String> times; // subset of slots
   Map<String, bool>
   takenToday; // slot -> taken, keyed by yyyy-mm-dd handled outside
@@ -17,6 +18,7 @@ class Medication {
     required this.dosage,
     this.note = '',
     this.pillsLeft,
+    this.alarm = false,
     required this.times,
     Map<String, bool>? takenToday,
   }) : takenToday = takenToday ?? {};
@@ -26,6 +28,7 @@ class Medication {
     'dosage': dosage,
     'note': note,
     if (pillsLeft != null) 'pillsLeft': pillsLeft,
+    'alarm': alarm,
     'times': times,
     'takenToday': takenToday,
   };
@@ -35,6 +38,7 @@ class Medication {
     dosage: j['dosage'] ?? '',
     note: j['note'] ?? '',
     pillsLeft: j['pillsLeft'] as int?,
+    alarm: j['alarm'] ?? false,
     times: List<String>.from(j['times'] ?? []),
     takenToday: Map<String, bool>.from(j['takenToday'] ?? {}),
   );

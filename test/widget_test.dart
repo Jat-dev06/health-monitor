@@ -94,7 +94,7 @@ void main() {
     expect(find.text('Aspirin'), findsOneWidget);
     expect(med.takenToday['Morning'], isNot(true));
 
-    await tester.tap(find.text('Morning'));
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Morning'));
     await tester.pump();
     expect(med.takenToday['Morning'], true);
     expect(med.takenToday['Night'], isNot(true));
