@@ -62,6 +62,8 @@ class Notifications {
           medsBySlot.putIfAbsent(slot, () => []).add(med);
         }
       }
+      // Trip mode: cancel medicine reminders, schedule nothing.
+      if (Store.instance.paused) return;
       var id = 1;
       for (final slot in daySlots) {
         final meds = medsBySlot[slot];
@@ -141,6 +143,8 @@ class Notifications {
           await _plugin.cancel(id: id);
         }
       }
+      // Trip mode: cancel appointment reminders, schedule nothing.
+      if (Store.instance.paused) return;
       var i = 0;
       for (final appt in Store.instance.appointments) {
         final base = 1000 + i * 2;

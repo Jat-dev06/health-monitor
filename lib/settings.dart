@@ -5,19 +5,66 @@ import 'l10n.dart';
 import 'notifications.dart';
 import 'store.dart';
 import 'ui.dart';
+import 'widget_bridge.dart';
 
-/// Settings: backup, restore, and reminder times.
-class SettingsPage extends StatelessWidget {
+/// Settings: trip mode, backup, restore, and reminder times.
+class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
 
   @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  @override
   Widget build(BuildContext context) {
+    final store = Store.instance;
     return BigPage(
       title: t('Settings', 'සැකසුම්', 'அமைப்புகள்'),
       color: kInfo,
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
+          ContentCard(
+            backgroundColor: store.paused ? tintOf(kWarning) : null,
+            child: Column(
+              children: [
+                const Icon(Icons.flight_takeoff_rounded,
+                    color: kWarning, size: 40),
+                const SizedBox(height: 10),
+                SwitchListTile(
+                  value: store.paused,
+                  onChanged: (v) async {
+                    tapFeedback();
+                    setState(() => store.paused = v);
+                    await store.savePaused();
+                    await Notifications.instance.rescheduleAll();
+                    await Notifications.instance
+                        .rescheduleAppointmentReminders();
+                    await WidgetBridge.pushNextDose();
+                  },
+                  activeThumbColor: kWarning,
+                  title: Text(
+                    t('Trip mode', 'සංචාර මාදිලිය', 'பயண முறை'),
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      color: kText,
+                    ),
+                  ),
+                  subtitle: Text(
+                    t(
+                      'Pause all reminders — for travel or a hospital stay.',
+                      'සියලු සිහිත්තම් නවත්වන්න — ගමනකදී හෝ රෝහලේදී.',
+                      'எல்லா நினைவூட்டல்களையும் நிறுத்து — பயணம் அல்லது மருத்துவமனை தங்கியிருக்கும் போது.',
+                    ),
+                    style: const TextStyle(fontSize: 16, color: kTextDim),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
           ContentCard(
             child: Column(
               children: [

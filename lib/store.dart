@@ -145,6 +145,7 @@ class Store {
     allergies = sp.getString('allergies') ?? '';
     conditions = sp.getString('conditions') ?? '';
     lang = sp.getString('lang') ?? 'en';
+    paused = sp.getBool('paused') ?? false;
     final rawHours = sp.getString('slotHours');
     if (rawHours != null) {
       slotHours = {
@@ -283,6 +284,14 @@ class Store {
   Future<void> saveLang() async {
     final sp = await SharedPreferences.getInstance();
     await sp.setString('lang', lang);
+  }
+
+  /// Trip mode: pauses all medicine and appointment reminders.
+  bool paused = false;
+
+  Future<void> savePaused() async {
+    final sp = await SharedPreferences.getInstance();
+    await sp.setBool('paused', paused);
   }
 
   Future<void> saveTextScale() async {

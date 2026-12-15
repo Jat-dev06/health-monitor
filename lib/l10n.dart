@@ -251,6 +251,13 @@ const _ms = <String, String>{
   'Who should "CALL FOR HELP" ring?': 'Siapa yang dihubungi "PANGGIL BANTUAN"?',
   'Preview: Take 1 pill in the morning': 'Pratonton: Ambil 1 pil pada waktu pagi',
 
+  // Trip mode
+  'Trip mode': 'Mod perjalanan',
+  'Pause all reminders — for travel or a hospital stay.': 'Hentikan semua peringatan — untuk perjalanan atau di hospital.',
+  'Trip mode is on — reminders are paused.': 'Mod perjalanan aktif — peringatan dihentikan.',
+  'Turn off': 'Matikan',
+  'Trip mode — reminders paused.': 'Mod perjalanan — peringatan dihentikan.',
+
   // Speech fragments
   ' — taken': ' — diambil',
 };

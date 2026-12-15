@@ -311,6 +311,60 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               ],
             ),
             const SizedBox(height: 22),
+            if (Store.instance.paused) ...[
+              ContentCard(
+                backgroundColor: tintOf(kWarning),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.flight_takeoff_rounded,
+                      color: kWarning,
+                      size: 30,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        t(
+                          'Trip mode is on — reminders are paused.',
+                          'සංචාර මාදිලිය ක්‍රියාත්මකයි — සිහිත්තම් නවතා ඇත.',
+                          'பயண முறை இயக்கத்தில் உள்ளது — நினைவூட்டல்கள் நிறுத்தப்பட்டன.',
+                        ),
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w600,
+                          color: kText,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    OutlinedButton(
+                      onPressed: () async {
+                        tapFeedback();
+                        setState(() => Store.instance.paused = false);
+                        await Store.instance.savePaused();
+                        await Notifications.instance.rescheduleAll();
+                        await Notifications.instance
+                            .rescheduleAppointmentReminders();
+                        await WidgetBridge.pushNextDose();
+                        if (mounted) setState(() {});
+                      },
+                      child: Text(
+                        t('Turn off', 'අක්‍රීය කරන්න', 'முடக்கு'),
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
             Text(
               greeting,
               style: const TextStyle(

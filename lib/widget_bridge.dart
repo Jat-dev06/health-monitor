@@ -14,7 +14,13 @@ class WidgetBridge {
   static Future<void> pushNextDose() async {
     if (kIsWeb) return;
     try {
-      final next = _nextDose();
+      final next = Store.instance.paused
+          ? t(
+              'Trip mode — reminders paused.',
+              'සංචාර මාදිලිය — සිහිත්තම් නවතා ඇත.',
+              'பயண முறை — நினைவூட்டல்கள் நிறுத்தப்பட்டன.',
+            )
+          : _nextDose();
       await _channel.invokeMethod('updateNextDose', {
         'title': t('My Health', 'මගේ සෞඛ්‍යය', 'என் சுகாதாரம்'),
         'body': next ?? t('No medicines yet', 'තවම ඖෂධ නැත', 'இன்னும் மருந்து இல்லை'),
