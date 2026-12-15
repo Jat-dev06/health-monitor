@@ -451,6 +451,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         who.isEmpty
             ? 'வாராந்திர சுகாதார சுருக்கம்'
             : '$who இன் வாராந்திர சுகாதார சுருக்கம்',
+        who.isEmpty
+            ? 'Ringkasan kesihatan mingguan'
+            : 'Ringkasan kesihatan mingguan $who',
       ),
     );
 
@@ -487,6 +490,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       lines.add(
         t(
           'Medicines: $weekTaken of $weekTotal doses ($pct%)',
+          'Ubat: $weekTaken daripada $weekTotal dos ($pct%)',
           'ඖෂධ: $weekTotal න් $weekTaken මාත්‍රා ($pct%)',
           'மருந்துகள்: $weekTotal இல் $weekTaken மாத்திரைகள் ($pct%)',
         ),
@@ -496,6 +500,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       lines.add(
         t(
           'Missed today: ${missedToday.join(', ')}',
+          'Tertinggal hari ini: ${missedToday.join(', ')}',
           'අද මඟහැරිණි: ${missedToday.join(', ')}',
           'இன்று தவறவிட்டது: ${missedToday.join(', ')}',
         ),
@@ -526,6 +531,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       lines.add(
         t(
           'Next appointment: ${nextAppt.doctor} - $when',
+          'Temu janji seterusnya: ${nextAppt.doctor} - $when',
           'ඊළඟ හමුවීම: ${nextAppt.doctor} - $when',
           'அடுத்த சந்திப்பு: ${nextAppt.doctor} - $when',
         ),
@@ -615,6 +621,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         children: [
           for (final (code, label) in [
             ('en', 'English'),
+            ('ms', 'Bahasa Melayu'),
             ('si', 'සිංහල'),
             ('ta', 'தமிழ்'),
           ])

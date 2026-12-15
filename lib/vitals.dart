@@ -114,6 +114,7 @@ class _VitalsPageState extends State<VitalsPage> {
       'Last: $val ($status) • ${formatWhen(latest.at)}',
       'අවසාන: $val ($status) • ${formatWhen(latest.at)}',
       'கடைசி: $val ($status) • ${formatWhen(latest.at)}',
+      'Terakhir: $val ($status) • ${formatWhen(latest.at)}',
     );
   }
 

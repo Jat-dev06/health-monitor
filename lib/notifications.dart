@@ -76,11 +76,13 @@ class Notifications {
             '$slotText medicine reminder',
             '$slotText ඖෂධ සිහිත්තම',
             '$slotText மருந்து நினைவூட்டல்',
+            'Peringatan ubat $slotText',
           ),
           body: t(
             'Time to take: $listText',
             'ගැනීමට වේලාවයි: $listText',
             'எடுக்க வேண்டிய நேரம்: $listText',
+            'Masa untuk ambil: $listText',
           ),
           scheduledDate: _nextInstanceOf(hour),
           notificationDetails: NotificationDetails(
@@ -177,11 +179,13 @@ class Notifications {
             'Doctor visit tomorrow at $timeText',
             'හෙට වෛද්‍ය හමුවීම $timeText',
             'நாளை மருத்துவர் சந்திப்பு $timeText',
+            'Lawatan doktor esok pada $timeText',
           )
         : t(
             'Doctor visit at $timeText',
             'වෛද්‍ය හමුවීම $timeText',
             'மருத்துவர் சந்திப்பு $timeText',
+            'Lawatan doktor pada $timeText',
           );
     await _plugin.zonedSchedule(
       id: id,

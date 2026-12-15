@@ -33,6 +33,7 @@ class _EmergencyPageState extends State<EmergencyPage> {
                 'Your helper is ${store.emergencyName}, phone ${store.emergencyPhone}.',
                 'ඔබේ උදවුකරු ${store.emergencyName}, දුරකථන ${store.emergencyPhone}.',
                 'உங்கள் உதவியாளர் ${store.emergencyName}, தொலைபேசி ${store.emergencyPhone}.',
+                'Penolong anda ialah ${store.emergencyName}, telefon ${store.emergencyPhone}.',
               ),
       ].join(' '),
       body: ListView(
@@ -131,7 +132,7 @@ class _EmergencyPageState extends State<EmergencyPage> {
                     ),
                     icon: const Icon(Icons.local_hospital_rounded, size: 28, color: kEmergency),
                     label: Text(
-                      t('Call $serviceNum', '$serviceNum අමතන්න', '$serviceNum ஐ அழை'),
+                      t('Call $serviceNum', '$serviceNum අමතන්න', '$serviceNum ஐ அழை', 'Panggil $serviceNum'),
                       style: const TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
@@ -173,6 +174,7 @@ class _EmergencyPageState extends State<EmergencyPage> {
         'Call ${store.emergencyName}?',
         '${store.emergencyName} ට කතා කරන්නද?',
         '${store.emergencyName} ஐ அழைக்கவா?',
+        'Panggil ${store.emergencyName}?',
       ),
       phone: phone,
     );
@@ -190,6 +192,7 @@ class _EmergencyPageState extends State<EmergencyPage> {
         'Press CALL to ring $phone',
         'අමතන්න: $phone',
         'அழைக்க: $phone',
+        'Tekan PANGGIL untuk menelefon $phone',
       ),
       confirmLabel: t('CALL', 'අමතන්න', 'அழை'),
       confirmColor: kEmergency,

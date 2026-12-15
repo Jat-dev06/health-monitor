@@ -35,6 +35,7 @@ class Tts {
       final lang = switch (code) {
         'si' => 'si-LK',
         'ta' => 'ta-IN',
+        'ms' => 'ms-MY',
         _ => 'en-US',
       };
       await _tts.setLanguage(lang);

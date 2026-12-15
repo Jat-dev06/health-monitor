@@ -83,6 +83,7 @@ class _MedsPageState extends State<MedsPage> {
                             'Mark all ${slotLabel(activeSlot)} pills taken (${dueNowMeds.length})',
                             '${slotLabel(activeSlot)} ඖෂධ සියල්ල ගත් බව සලකුණු කරන්න (${dueNowMeds.length})',
                             '${slotLabel(activeSlot)} மருந்துகள் அனைத்தும் எடுத்ததாக குறி (${dueNowMeds.length})',
+                            'Tandakan semua pil ${slotLabel(activeSlot)} diambil (${dueNowMeds.length})',
                           ),
                           style: const TextStyle(
                             fontSize: 20,
@@ -929,6 +930,7 @@ void _showMedSheet(
                         'Delete ${existing.name}?',
                         '${existing.name} මකන්නද?',
                         '${existing.name} ஐ நீக்கவா?',
+                        'Padam ${existing.name}?',
                       ),
                       message: t(
                         'This removes the medicine and its daily reminders.',
