@@ -24,6 +24,17 @@ class _MedsPageState extends State<MedsPage> {
         .where((m) => m.times.contains(activeSlot) && m.takenToday[activeSlot] != true)
         .toList();
     final totalDoses = store.meds.fold<int>(0, (s, m) => s + m.times.length);
+    var missedDoses = 0;
+    for (final m in store.meds) {
+      for (final slot in m.times) {
+        final idx = daySlots.indexOf(slot);
+        if (idx != -1 &&
+            idx < daySlots.indexOf(activeSlot) &&
+            m.takenToday[slot] != true) {
+          missedDoses++;
+        }
+      }
+    }
     var takenDoses = 0;
     for (final m in store.meds) {
       for (final slot in m.times) {
@@ -57,6 +68,7 @@ class _MedsPageState extends State<MedsPage> {
                     taken: takenDoses,
                     total: totalDoses,
                     activeSlot: activeSlot,
+                    missed: missedDoses,
                   ),
                   const SizedBox(height: 16),
                 ],
@@ -361,6 +373,7 @@ class MedCard extends StatelessWidget {
                   _SlotButton(
                     med: med,
                     slot: slot,
+                    activeSlot: activeSlot,
                     isDueNow: slot == activeSlot && med.takenToday[slot] != true,
                     onChanged: onChanged,
                   ),
@@ -376,12 +389,14 @@ class MedCard extends StatelessWidget {
 class _SlotButton extends StatelessWidget {
   final Medication med;
   final String slot;
+  final String activeSlot;
   final bool isDueNow;
   final VoidCallback onChanged;
 
   const _SlotButton({
     required this.med,
     required this.slot,
+    required this.activeSlot,
     required this.isDueNow,
     required this.onChanged,
   });
@@ -390,16 +405,23 @@ class _SlotButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final taken = med.takenToday[slot] == true;
     final label = slotLabel(slot);
+    final slotIdx = daySlots.indexOf(slot);
+    final missed =
+        !taken && !isDueNow && slotIdx != -1 && slotIdx < daySlots.indexOf(activeSlot);
     final borderColor = taken
         ? kPrimary
+        : missed
+        ? kWarning
         : isDueNow
         ? kWarning
         : kBorder;
     final bgColor = taken
         ? tintOf(kPrimary)
+        : missed
+        ? tintOf(kWarning)
         : isDueNow
         ? tintOf(kWarning)
-        : Colors.white;
+        : kCard;
 
     return OutlinedButton.icon(
       onPressed: () {
@@ -423,25 +445,53 @@ class _SlotButton extends StatelessWidget {
         onChanged();
       },
       icon: Icon(
-        taken ? Icons.check_circle : slotIcon(slot),
+        taken
+            ? Icons.check_circle
+            : missed
+            ? Icons.error_outline_rounded
+            : slotIcon(slot),
         size: 26,
         color: taken
             ? kPrimary
-            : isDueNow
+            : missed || isDueNow
             ? kWarning
             : kTextDim,
       ),
-      label: Text(
-        label,
-        style: TextStyle(
-          fontSize: 21,
-          fontWeight: FontWeight.w700,
-          color: taken
-              ? kPrimary
-              : isDueNow
-              ? kWarning
-              : kText,
-        ),
+      label: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 21,
+              fontWeight: FontWeight.w700,
+              color: taken
+                  ? kPrimary
+                  : missed || isDueNow
+                  ? kWarning
+                  : kText,
+            ),
+          ),
+          if (missed) ...[
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: tintOf(kWarning),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                t('MISSED', 'මඟහැරුණු', 'தவறியது'),
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  color: kWarning,
+                  letterSpacing: 0.5,
+                ),
+              ),
+            ),
+          ],
+        ],
       ),
       style: OutlinedButton.styleFrom(
         backgroundColor: bgColor,
@@ -481,71 +531,142 @@ class _MedsProgressCard extends StatelessWidget {
   final int taken;
   final int total;
   final String activeSlot;
+  final int missed;
 
   const _MedsProgressCard({
     required this.taken,
     required this.total,
     required this.activeSlot,
+    required this.missed,
   });
 
   @override
   Widget build(BuildContext context) {
     final ratio = total == 0 ? 0.0 : (taken / total).clamp(0.0, 1.0);
     return ContentCard(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-      borderColor: taken == total ? const Color(0xFFBFDCD5) : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Expanded(
-                child: Text(
-                  t(
-                    '$taken of $total taken today',
-                    'අද $taken/$total ගෙන ඇත',
-                    'இன்று $taken/$total எடுக்கப்பட்டது',
-                  ),
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                    color: kText,
-                  ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: tintOf(kPrimary),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+              // Progress ring
+              SizedBox(
+                width: 62,
+                height: 62,
+                child: Stack(
+                  alignment: Alignment.center,
                   children: [
-                    Icon(slotIcon(activeSlot), size: 18, color: kPrimary),
-                    const SizedBox(width: 6),
+                    CircularProgressIndicator(
+                      value: ratio,
+                      strokeWidth: 7,
+                      strokeCap: StrokeCap.round,
+                      color: kPrimary,
+                      backgroundColor: tintOf(kPrimary),
+                    ),
                     Text(
-                      slotLabel(activeSlot),
+                      total == 0 ? '–' : '$taken/$total',
                       style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: kPrimary,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: kText,
                       ),
                     ),
                   ],
                 ),
               ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      t(
+                        '$taken of $total taken today',
+                        'අද $taken/$total ගෙන ඇත',
+                        'இன்று $taken/$total எடுக்கப்பட்டது',
+                      ),
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        color: kText,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        // Active slot chip
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: tintOf(kPrimary),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                slotIcon(activeSlot),
+                                size: 17,
+                                color: kPrimary,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                slotLabel(activeSlot),
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                  color: kPrimary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        // Missed chip
+                        if (missed > 0)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: tintOf(kWarning),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.error_outline_rounded,
+                                  size: 17,
+                                  color: kWarning,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  t(
+                                    '$missed missed',
+                                    '$missed මඟහැරුණු',
+                                    '$missed தவறியது',
+                                  ),
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w800,
+                                    color: kWarning,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
             ],
-          ),
-          const SizedBox(height: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: LinearProgressIndicator(
-              value: ratio,
-              minHeight: 8,
-              backgroundColor: tintOf(kPrimary),
-              valueColor: AlwaysStoppedAnimation<Color>(kPrimary),
-            ),
           ),
         ],
       ),
