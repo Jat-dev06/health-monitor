@@ -66,7 +66,7 @@ class WeekPage extends StatelessWidget {
             padding: const EdgeInsets.all(20),
             child: Row(
               children: [
-                const Icon(Icons.insights_rounded, color: kPrimary, size: 34),
+                Icon(Icons.insights_rounded, color: kPrimary, size: 34),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Text(
@@ -77,7 +77,7 @@ class WeekPage extends StatelessWidget {
                             'இந்த வாரம் $weekTotal இல் $weekTaken எடுக்கப்பட்டது',
                             'இந்த வாரம் $weekTotal இல் $weekTaken எடுத்தப்பட்டது',
                           ),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 21,
                       fontWeight: FontWeight.w700,
                       color: kText,
@@ -161,7 +161,7 @@ class _DayRow extends StatelessWidget {
                 ),
                 Text(
                   DateFormat('MMM d').format(day),
-                  style: const TextStyle(fontSize: 15, color: kTextDim),
+                  style: TextStyle(fontSize: 15, color: kTextDim),
                 ),
               ],
             ),

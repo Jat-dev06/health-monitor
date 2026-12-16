@@ -6,6 +6,7 @@ import 'package:health_monitor/l10n.dart';
 import 'package:health_monitor/main.dart';
 import 'package:health_monitor/meds.dart';
 import 'package:health_monitor/store.dart';
+import 'package:health_monitor/ui.dart';
 import 'package:health_monitor/backup.dart';
 import 'package:health_monitor/vitals.dart';
 import 'package:health_monitor/week.dart';
@@ -32,13 +33,32 @@ void main() {
     Languages.instance.textScale = 1.0;
   });
 
-  testWidgets('home screen shows the four big buttons', (tester) async {
+  testWidgets('home shows bento today, bottom tabs, and switches tabs', (tester) async {
     await tester.pumpWidget(const HealthMonitorApp());
     await tester.pumpAndSettle();
-    expect(find.text('My Medicines'), findsOneWidget);
-    expect(find.text('My Numbers'), findsOneWidget);
+    // Bento pieces
+    expect(find.text('Call for help'), findsOneWidget);
     expect(find.text('My Appointments'), findsOneWidget);
-    expect(find.text('Get Help'), findsOneWidget);
+    // Bottom nav tabs
+    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('Medications'), findsOneWidget);
+    expect(find.text('Vitals'), findsOneWidget);
+    expect(find.text('Settings'), findsOneWidget);
+    // Switch to the medications tab
+    await tester.tap(find.text('Medications'));
+    await tester.pumpAndSettle();
+    expect(find.text('My Medicines'), findsOneWidget);
+  });
+
+  testWidgets('dark mode toggle flips the palette', (tester) async {
+    await tester.pumpWidget(const HealthMonitorApp());
+    await tester.pumpAndSettle();
+    final before = kBg;
+    await tester.tap(find.byIcon(Icons.dark_mode_rounded));
+    await tester.pumpAndSettle();
+    expect(ThemeKit.instance.dark, true);
+    expect(kBg, isNot(before));
+    expect(find.byIcon(Icons.light_mode_rounded), findsOneWidget);
   });
 
   testWidgets('blood pressure recorder changes value with + and saves', (
@@ -88,7 +108,7 @@ void main() {
     await tester.pumpWidget(const HealthMonitorApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('My Medicines'));
+    await tester.tap(find.text('Medications'));
     await tester.pumpAndSettle();
 
     expect(find.text('Aspirin'), findsOneWidget);
@@ -319,8 +339,8 @@ void main() {
   testWidgets('all screens render without overflow at extra large text scale', (
     tester,
   ) async {
-    Languages.instance.setTextScale(1.3);
-    Store.instance.textScale = 1.3;
+    Languages.instance.setTextScale(1.25);
+    Store.instance.textScale = 1.25;
     Store.instance.meds.add(
       Medication(
         name: 'Metformin',
@@ -345,19 +365,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
-    for (final label in [
-      'My Medicines',
-      'My Numbers',
-      'My Appointments',
-      'Get Help',
-    ]) {
-      await tester.scrollUntilVisible(find.text(label), 200);
-      await tester.ensureVisible(find.text(label));
+    // Bento home: scroll to the bottom and open Emergency.
+    await tester.scrollUntilVisible(find.text('Call for help'), 200);
+    await tester.ensureVisible(find.text('Call for help'));
+    await tester.tap(find.text('Call for help'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+
+    // Then switch through every bottom-nav tab.
+    for (final label in ['Medications', 'Vitals', 'Settings']) {
       await tester.tap(find.text(label));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      await tester.tap(find.byIcon(Icons.arrow_back));
-      await tester.pumpAndSettle();
     }
   });
 
@@ -377,7 +398,7 @@ void main() {
 
     await tester.tap(find.text('Large'));
     await tester.pump();
-    expect(Store.instance.textScale, 1.15);
+    expect(Store.instance.textScale, 1.125);
 
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
@@ -415,7 +436,7 @@ void main() {
     expect(Store.instance.allergies, 'Penicillin');
     expect(Store.instance.conditions, 'Diabetes');
     expect(find.textContaining('Amma!'), findsOneWidget);
-    expect(find.text('My Medicines'), findsOneWidget);
+    expect(find.text('Medications'), findsOneWidget);
   });
 
   test('Store.load triggers setup on fresh install and skips if data exists', () async {

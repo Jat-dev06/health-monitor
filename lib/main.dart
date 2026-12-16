@@ -38,11 +38,14 @@ class HealthMonitorApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: Languages.instance,
+      animation: Listenable.merge([Languages.instance, ThemeKit.instance]),
       builder: (context, _) {
         final scheme = ColorScheme.fromSeed(seedColor: kPrimary);
         return MaterialApp(
-          key: ValueKey(Languages.instance.code),
+          key: ValueKey(
+            '${Languages.instance.code}-${Store.instance.fontFamily}-'
+            '${ThemeKit.instance.dark}',
+          ),
           title: 'My Health',
           debugShowCheckedModeBanner: false,
           builder: (context, child) => MediaQuery(
@@ -53,6 +56,7 @@ class HealthMonitorApp extends StatelessWidget {
             child: child!,
           ),
           theme: ThemeData(
+            fontFamily: fontFamilyOf(Store.instance.fontFamily),
             colorScheme: scheme,
             scaffoldBackgroundColor: kBg,
             textTheme: Typography.material2021().black.apply(
@@ -62,8 +66,8 @@ class HealthMonitorApp extends StatelessWidget {
             filledButtonTheme: FilledButtonThemeData(
               style: FilledButton.styleFrom(
                 backgroundColor: kPrimary,
-                foregroundColor: Colors.white,
-                textStyle: const TextStyle(
+                foregroundColor: kOnAccent,
+                textStyle: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w700,
                 ),
@@ -79,7 +83,7 @@ class HealthMonitorApp extends StatelessWidget {
             outlinedButtonTheme: OutlinedButtonThemeData(
               style: OutlinedButton.styleFrom(
                 foregroundColor: kText,
-                textStyle: const TextStyle(
+                textStyle: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w600,
                 ),
@@ -96,13 +100,13 @@ class HealthMonitorApp extends StatelessWidget {
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
               ),
-              labelStyle: const TextStyle(fontSize: 19),
+              labelStyle: TextStyle(fontSize: 19),
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 18,
                 vertical: 18,
               ),
             ),
-            dialogTheme: const DialogThemeData(
+            dialogTheme: DialogThemeData(
               backgroundColor: kCard,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.all(Radius.circular(20)),
@@ -162,13 +166,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _openMeds() async {
+  int _tab = 0; // 0 Today, 1 Medications, 2 Vitals, 3 Settings
+
+  void _goTab(int i) {
     tapFeedback();
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const MedsPage()),
-    );
-    setState(() {});
+    setState(() => _tab = i);
   }
 
   Future<void> _openAppointments() async {
@@ -243,250 +245,43 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
     return Scaffold(
       backgroundColor: kBg,
-      body: RefreshIndicator(
-        onRefresh: () async {
-          await Store.instance.checkDayRollover();
-          if (mounted) setState(() {});
-        },
-        child: ListView(
-          padding: EdgeInsets.only(
-            top: MediaQuery.paddingOf(context).top + 12,
-            left: 20,
-            right: 20,
-            bottom: 40,
-          ),
-          children: [
-            // Brand row
-            Row(
-              children: [
-                Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(
-                    color: kPrimary,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: const Icon(
-                    Icons.health_and_safety_rounded,
-                    color: Colors.white,
-                    size: 28,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                const Expanded(
-                  child: Text(
-                    'My Health',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w800,
-                      color: kPrimary,
-                      letterSpacing: -0.3,
-                    ),
-                  ),
-                ),
-                _HeaderPillButton(
-                  icon: Icons.settings_rounded,
-                  tooltip: t('Settings', 'සැකසුම්', 'அமைப்புகள்'),
-                  onTap: () async {
-                    tapFeedback();
-                    await Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const SettingsPage()),
-                    );
-                    setState(() {});
-                  },
-                ),
-                const SizedBox(width: 8),
-                _HeaderPillButton(
-                  icon: Icons.format_size,
-                  tooltip: t('Text size', 'අකුරු ප්‍රමාණය', 'எழுத்து அளவு'),
-                  onTap: () => _pickTextSize(context),
-                ),
-                const SizedBox(width: 8),
-                _HeaderPillButton(
-                  icon: Icons.language,
-                  tooltip: t('Language', 'භාෂාව', 'மொழி'),
-                  onTap: () => _pickLanguage(context),
-                ),
-              ],
-            ),
-            const SizedBox(height: 22),
-            if (Store.instance.paused) ...[
-              ContentCard(
-                backgroundColor: tintOf(kWarning),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 14,
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.flight_takeoff_rounded,
-                      color: kWarning,
-                      size: 30,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        t(
-                          'Trip mode is on — reminders are paused.',
-                          'සංචාර මාදිලිය ක්‍රියාත්මකයි — සිහිත්තම් නවතා ඇත.',
-                          'பயண முறை இயக்கத்தில் உள்ளது — நினைவூட்டல்கள் நிறுத்தப்பட்டன.',
-                        ),
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w600,
-                          color: kText,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    OutlinedButton(
-                      onPressed: () async {
-                        tapFeedback();
-                        setState(() => Store.instance.paused = false);
-                        await Store.instance.savePaused();
-                        await Notifications.instance.rescheduleAll();
-                        await Notifications.instance
-                            .rescheduleAppointmentReminders();
-                        await WidgetBridge.pushNextDose();
-                        if (mounted) setState(() {});
-                      },
-                      child: Text(
-                        t('Turn off', 'අක්‍රීය කරන්න', 'முடக்கு'),
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-            ],
-            Text(
-              greeting,
-              style: const TextStyle(
-                fontSize: 34,
-                fontWeight: FontWeight.w700,
-                color: kText,
-                letterSpacing: -0.5,
-                height: 1.2,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              DateFormat('EEEE, MMMM d').format(now),
-              style: const TextStyle(fontSize: 20, color: kTextDim),
-            ),
-            const SizedBox(height: 22),
-
-            // Today summary
-            if (totalSlots > 0) ...[
-              if (dueNowCount > 0 || missedCount > 0)
-                _TodayAlert(
-                  dueNow: dueNowCount,
-                  missed: missedCount,
-                  taken: takenToday,
-                  total: totalSlots,
-                  onTap: _openMeds,
-                )
-              else
-                _TodayDone(
-                  allDone: takenToday == totalSlots,
-                  nextSlot: nextLaterSlot,
-                  taken: takenToday,
-                  total: totalSlots,
-                  onTap: _openMeds,
-                ),
-              const SizedBox(height: 14),
-            ],
-            if (soonAppt != null) ...[
-              _SoonAppointmentBanner(
-                appt: soonAppt,
-                onTap: _openAppointments,
-              ),
-              const SizedBox(height: 14),
-            ],
-            if (totalSlots > 0 || soonAppt != null) const SizedBox(height: 6),
-
-            // Actions
-            BigCard(
-              icon: Icons.medication_rounded,
-              title: t('My Medicines', 'මගේ ඖෂධ', 'என் மருந்துகள்'),
-              subtitle: t('Take my pills', 'ඖෂධ ගන්න', 'மருந்து எடுக்க'),
-              color: kPrimary,
-              onTap: _openMeds,
-            ),
-            BigCard(
-              icon: Icons.monitor_heart_rounded,
-              title: t('My Numbers', 'මගේ අංක', 'என் எண்கள்'),
-              subtitle: t(
-                'Blood pressure, sugar, heart',
-                'රුධිර පීඩනය, සීනි, හෘදය',
-                'இரத்த அழுத்தம், சர்க்கரை, இதயம்',
-              ),
-              color: kInfo,
-              onTap: () async {
-                tapFeedback();
-                await Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const VitalsPage()),
-                );
-                setState(() {});
-              },
-            ),
-            BigCard(
-              icon: Icons.event_note_rounded,
-              title: t('My Appointments', 'මගේ හමුවීම්', 'என் சந்திப்புகள்'),
-              subtitle: _nextAppointmentLabel(store),
-              color: kAubergine,
-              onTap: _openAppointments,
-            ),
-            BigCard(
-              icon: Icons.emergency_rounded,
-              title: t('Get Help', 'උදව් ලබන්න', 'உதவி பெற'),
-              subtitle: t('Call for help fast', 'වේගයෙන් උදව් ලබා ගන්න', 'விரைவாக உதவி பெற'),
-              color: kEmergency,
-              backgroundColor: const Color(0xFFFFF8F7),
-              borderColor: const Color(0xFFF0C0BD),
-              onTap: () {
+      bottomNavigationBar: _BottomNav(tab: _tab, onChanged: _goTab),
+      body: IndexedStack(
+        index: _tab,
+        children: [
+          RefreshIndicator(
+            onRefresh: () async {
+              await Store.instance.checkDayRollover();
+              if (mounted) setState(() {});
+            },
+            child: _TodayBento(
+              greeting: greeting,
+              dateText: DateFormat('EEEE, MMMM d').format(now),
+              taken: takenToday,
+              total: totalSlots,
+              dueNow: dueNowCount,
+              missed: missedCount,
+              nextSlot: nextLaterSlot,
+              soonAppt: soonAppt,
+              store: store,
+              onOpenMeds: () => _goTab(1),
+              onOpenVitals: () => _goTab(2),
+              onOpenAppointments: _openAppointments,
+              onOpenEmergency: () {
                 tapFeedback();
                 Navigator.push(
                   context,
                   MaterialPageRoute(builder: (_) => const EmergencyPage()),
                 );
               },
+              onShareSummary: () => _shareWeeklySummary(store),
+              onChanged: () => setState(() {}),
             ),
-            if (totalSlots > 0 || store.vitals.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: () => _shareWeeklySummary(store),
-                  icon: const Icon(Icons.ios_share, size: 26, color: kInfo),
-                  label: Text(
-                    t(
-                      'Send weekly summary to family',
-                      'සතිපතා සාරාංශය පවුලට යවන්න',
-                      'வாராந்திர சுருக்கத்தை குடும்பத்திற்கு அனுப்பு',
-                    ),
-                    style: const TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w700,
-                      color: kInfo,
-                    ),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: kInfo, width: 1.5),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
+          ),
+          MedsPage(showBack: false),
+          VitalsPage(showBack: false),
+          SettingsPage(showBack: false),
+        ],
       ),
     );
   }
@@ -598,167 +393,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     SharePlus.instance.share(ShareParams(text: lines.join('\n')));
   }
 
-  void _pickTextSize(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (ctx) => SimpleDialog(
-        title: Text(
-          t('Text size', 'අකුරු ප්‍රමාණය', 'எழுத்து அளவு'),
-          style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700),
-        ),
-        children: [
-          for (final (scale, label) in [
-            (1.0, t('Normal', 'සාමාන්‍ය', 'சாதாரணம்')),
-            (1.15, t('Large', 'ලොකු', 'பெரிது')),
-            (1.3, t('Extra large', 'බොහෝ ලොකු', 'மிகப் பெரிது')),
-          ])
-            SimpleDialogOption(
-              onPressed: () {
-                Languages.instance.setTextScale(scale);
-                Store.instance.textScale = scale;
-                Store.instance.saveTextScale();
-                Navigator.pop(ctx);
-              },
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 36,
-                      child: Languages.instance.textScale == scale
-                          ? const Icon(
-                              Icons.check_circle,
-                              color: kPrimary,
-                              size: 30,
-                            )
-                          : null,
-                    ),
-                    Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: 25 * scale,
-                        fontWeight: FontWeight.w600,
-                        color: Languages.instance.textScale == scale
-                            ? kPrimary
-                            : kText,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
 
-  String _nextAppointmentLabel(Store store) {
-    final now = DateTime.now();
-    final upcoming = store.appointments.where((a) => a.at.isAfter(now)).toList();
-    if (upcoming.isEmpty) {
-      return t('Doctor visits', 'වෛද්‍ය හමුවීම්', 'மருத்துவர் சந்திப்புகள்');
-    }
-    final next = upcoming.first;
-    final when = DateFormat('EEE, MMM d - h:mm a').format(next.at);
-    return t(
-      'Next: ${next.doctor} • $when',
-      'ඊළඟ: ${next.doctor} • $when',
-      'அடுத்து: ${next.doctor} • $when',
-    );
-  }
-
-  void _pickLanguage(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (ctx) => SimpleDialog(
-        title: Text(
-          t('Language', 'භාෂාව', 'மொழி'),
-          style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700),
-        ),
-        children: [
-          for (final (code, label) in [
-            ('en', 'English'),
-            ('ms', 'Bahasa Melayu'),
-            ('si', 'සිංහල'),
-            ('ta', 'தமிழ்'),
-          ])
-            SimpleDialogOption(
-              onPressed: () {
-                Languages.instance.set(code);
-                Store.instance.lang = code;
-                Store.instance.saveLang();
-                Notifications.instance.rescheduleAll();
-                Notifications.instance.rescheduleAppointmentReminders();
-                WidgetBridge.pushNextDose();
-                Navigator.pop(ctx);
-              },
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 36,
-                      child: Languages.instance.code == code
-                          ? const Icon(
-                              Icons.check_circle,
-                              color: kPrimary,
-                              size: 30,
-                            )
-                          : null,
-                    ),
-                    Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: 25,
-                        fontWeight: FontWeight.w600,
-                        color: Languages.instance.code == code
-                            ? kPrimary
-                            : kText,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _HeaderPillButton extends StatelessWidget {
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onTap;
-
-  const _HeaderPillButton({
-    required this.icon,
-    required this.tooltip,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        color: kCard,
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
-          child: Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: kBorder, width: 1.2),
-            ),
-            child: Icon(icon, size: 26, color: kText),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _DoseProgressBar extends StatelessWidget {
@@ -795,7 +430,7 @@ class _DoseProgressBar extends StatelessWidget {
             'අද දින ගෙන ඇත: $taken/$total',
             'இன்று எடுத்துள்ளது: $taken/$total',
           ),
-          style: const TextStyle(fontSize: 15, color: kTextDim),
+          style: TextStyle(fontSize: 15, color: kTextDim),
         ),
       ],
     );
@@ -850,7 +485,7 @@ class _TodayAlert extends StatelessWidget {
                       color: tintOf(kWarning),
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.alarm_rounded,
                       color: kWarning,
                       size: 30,
@@ -863,7 +498,7 @@ class _TodayAlert extends StatelessWidget {
                       children: [
                         Text(
                           headline,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 21,
                             fontWeight: FontWeight.w700,
                             color: kWarning,
@@ -878,13 +513,13 @@ class _TodayAlert extends StatelessWidget {
                                 '+ අද කලින් මඟහැරුණු $missed',
                                 '+ இன்று முந்தையது $missed',
                               ),
-                              style: const TextStyle(fontSize: 17, color: kTextDim),
+                              style: TextStyle(fontSize: 17, color: kTextDim),
                             ),
                           ),
                       ],
                     ),
                   ),
-                  const Icon(Icons.chevron_right_rounded, size: 30, color: kWarning),
+                  Icon(Icons.chevron_right_rounded, size: 30, color: kWarning),
                 ],
               ),
               _DoseProgressBar(taken: taken, total: total, color: kWarning),
@@ -951,7 +586,7 @@ class _TodayDone extends StatelessWidget {
                       color: tintOf(kPrimary),
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.check_circle_rounded,
                       color: kPrimary,
                       size: 30,
@@ -961,7 +596,7 @@ class _TodayDone extends StatelessWidget {
                   Expanded(
                     child: Text(
                       text,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 21,
                         fontWeight: FontWeight.w700,
                         color: kPrimary,
@@ -1014,7 +649,7 @@ class _SoonAppointmentBanner extends StatelessWidget {
                   color: tintOf(kAubergine),
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.event_available_rounded,
                   color: kAubergine,
                   size: 28,
@@ -1027,7 +662,7 @@ class _SoonAppointmentBanner extends StatelessWidget {
                   children: [
                     Text(
                       '$dayWord $time • ${appt.doctor}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
                         color: kAubergine,
@@ -1036,12 +671,12 @@ class _SoonAppointmentBanner extends StatelessWidget {
                     if (appt.place.isNotEmpty)
                       Text(
                         appt.place,
-                        style: const TextStyle(fontSize: 17, color: kTextDim),
+                        style: TextStyle(fontSize: 17, color: kTextDim),
                       ),
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, size: 30, color: kAubergine),
+              Icon(Icons.chevron_right, size: 30, color: kAubergine),
             ],
           ),
         ),
@@ -1049,3 +684,632 @@ class _SoonAppointmentBanner extends StatelessWidget {
     );
   }
 }
+
+// ---------- Bento "Today" screen ----------
+
+class _TodayBento extends StatelessWidget {
+  final String greeting;
+  final String dateText;
+  final int taken;
+  final int total;
+  final int dueNow;
+  final int missed;
+  final String? nextSlot;
+  final Appointment? soonAppt;
+  final Store store;
+  final VoidCallback onOpenMeds;
+  final VoidCallback onOpenVitals;
+  final VoidCallback onOpenAppointments;
+  final VoidCallback onOpenEmergency;
+  final VoidCallback onShareSummary;
+  final VoidCallback onChanged;
+
+  const _TodayBento({
+    required this.greeting,
+    required this.dateText,
+    required this.taken,
+    required this.total,
+    required this.dueNow,
+    required this.missed,
+    required this.nextSlot,
+    required this.soonAppt,
+    required this.store,
+    required this.onOpenMeds,
+    required this.onOpenVitals,
+    required this.onOpenAppointments,
+    required this.onOpenEmergency,
+    required this.onShareSummary,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    // Which slot to show as "next": the next un-done slot, or the active one.
+    final upcoming = nextSlot ?? currentDaySlot(now);
+    final upcomingMeds = store.meds
+        .where((m) => m.times.contains(upcoming))
+        .map((m) => m.name)
+        .join(', ');
+
+    return ListView(
+      padding: EdgeInsets.only(
+        top: MediaQuery.paddingOf(context).top + 12,
+        left: 16,
+        right: 16,
+        bottom: 24,
+      ),
+      children: [
+        _TodayHeader(dateText: dateText, greeting: greeting),
+        const SizedBox(height: 12),
+
+        // --- Trip mode banner ---
+        if (store.paused) ...[
+          _TripBanner(onChanged: onChanged),
+          const SizedBox(height: 12),
+        ],
+
+        // --- Next-dose hero ---
+        if (total > 0) ...[
+          _NextDoseHero(
+            taken: taken,
+            total: total,
+            upcoming: upcoming,
+            medNames: upcomingMeds,
+            onTap: onOpenMeds,
+          ),
+          const SizedBox(height: 12),
+          if (dueNow > 0 || missed > 0)
+            _TodayAlert(
+              dueNow: dueNow,
+              missed: missed,
+              taken: taken,
+              total: total,
+              onTap: onOpenMeds,
+            )
+          else
+            _TodayDone(
+              allDone: taken == total,
+              nextSlot: nextSlot,
+              taken: taken,
+              total: total,
+              onTap: onOpenMeds,
+            ),
+          const SizedBox(height: 12),
+        ],
+
+        // --- Quick vitals ---
+        if (store.vitals.isNotEmpty) ...[
+          _QuickVitals(store: store, onTap: onOpenVitals),
+          const SizedBox(height: 12),
+        ],
+
+        // --- Soon appointment banner ---
+        if (soonAppt != null) ...[
+          _SoonAppointmentBanner(appt: soonAppt!, onTap: onOpenAppointments),
+          const SizedBox(height: 12),
+        ],
+
+        // --- Appointment strip ---
+        _AppointmentStrip(
+          label: nextAppointmentLabel(store),
+          onTap: onOpenAppointments,
+        ),
+        const SizedBox(height: 14),
+
+        // --- SOS ---
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: onOpenEmergency,
+            style: FilledButton.styleFrom(
+              backgroundColor: kEmergency,
+              foregroundColor: kOnAccent,
+              padding: const EdgeInsets.symmetric(vertical: 18),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+            ),
+            icon: Icon(Icons.emergency_rounded, size: 28),
+            label: Text(
+              t('Call for help', 'හදිසි උදව්', 'அவசர உதவி'),
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+            ),
+          ),
+        ),
+        if (total > 0 || store.vitals.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: onShareSummary,
+              icon: Icon(Icons.ios_share, size: 26, color: kInfo),
+              label: Text(
+                t(
+                  'Send weekly summary to family',
+                  'සතිපතා සාරාංශය පවුලට යවන්න',
+                  'வாராந்திர சுருக்கத்தை குடும்பத்திற்கு அனுப்பு',
+                ),
+                style: TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w700,
+                  color: kInfo,
+                ),
+              ),
+              style: OutlinedButton.styleFrom(
+                side: BorderSide(color: kInfo, width: 1.5),
+                padding: const EdgeInsets.symmetric(vertical: 14),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+// Header card with greeting + dark-mode toggle.
+class _TodayHeader extends StatelessWidget {
+  final String greeting;
+  final String dateText;
+
+  const _TodayHeader({required this.greeting, required this.dateText});
+
+  @override
+  Widget build(BuildContext context) {
+    return ContentCard(
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color: kPrimary,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(
+              Icons.health_and_safety_rounded,
+              color: kOnAccent,
+              size: 26,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(dateText, style: TextStyle(fontSize: 14, color: kTextDim)),
+                Text(
+                  greeting,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    color: kText,
+                    height: 1.15,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          IconButton.outlined(
+            onPressed: () {
+              tapFeedback();
+              ThemeKit.instance.toggle();
+              Store.instance.saveDark();
+            },
+            tooltip: t('Dark mode', 'අඳුරු පෙනුම', 'இருள் பார்வை'),
+            style: IconButton.styleFrom(
+              foregroundColor: kPrimary,
+              side: BorderSide(color: kBorder, width: 1.5),
+            ),
+            icon: Icon(
+              ThemeKit.instance.dark
+                  ? Icons.light_mode_rounded
+                  : Icons.dark_mode_rounded,
+              size: 26,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// Amber trip-mode banner.
+class _TripBanner extends StatelessWidget {
+  final VoidCallback onChanged;
+
+  const _TripBanner({required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    return ContentCard(
+      backgroundColor: tintOf(kWarning),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Row(
+        children: [
+          Icon(Icons.flight_takeoff_rounded, color: kWarning, size: 30),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              t(
+                'Trip mode is on — reminders are paused.',
+                'සංචාර මාදිලිය ක්‍රියාත්මකයි — සිහිත්තම් නවතා ඇත.',
+                'பயண முறை இயக்கத்தில் உள்ளது — நினைவூட்டல்கள் நிறுத்தப்பட்டன.',
+              ),
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                color: kText,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          OutlinedButton(
+            onPressed: () async {
+              tapFeedback();
+              Store.instance.paused = false;
+              await Store.instance.savePaused();
+              await Notifications.instance.rescheduleAll();
+              await Notifications.instance.rescheduleAppointmentReminders();
+              await WidgetBridge.pushNextDose();
+              onChanged();
+            },
+            child: Text(
+              t('Turn off', 'අක්‍රීය කරන්න', 'முடக்கு'),
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// Next-dose hero card with progress ring.
+class _NextDoseHero extends StatelessWidget {
+  final int taken;
+  final int total;
+  final String upcoming;
+  final String medNames;
+  final VoidCallback onTap;
+
+  const _NextDoseHero({
+    required this.taken,
+    required this.total,
+    required this.upcoming,
+    required this.medNames,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ContentCard(
+      padding: const EdgeInsets.all(18),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 86,
+              height: 86,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  SizedBox(
+                    width: 86,
+                    height: 86,
+                    child: CircularProgressIndicator(
+                      value: taken / total,
+                      strokeWidth: 9,
+                      strokeCap: StrokeCap.round,
+                      color: kPrimary,
+                      backgroundColor: kBorder,
+                    ),
+                  ),
+                  Text(
+                    '$taken/$total',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: kText,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: tintOf(kPrimary),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      t('NEXT DOSE', 'ඊළඟ මාත්‍රාව', 'அடுத்த டோஸ்'),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: kPrimary,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${slotLabel(upcoming)} · ${slotTimeHint(upcoming)}',
+                    style: TextStyle(
+                      fontSize: 21,
+                      fontWeight: FontWeight.w800,
+                      color: kText,
+                    ),
+                  ),
+                  if (medNames.isNotEmpty)
+                    Text(
+                      medNames,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 17, color: kTextDim),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// Latest BP + sugar + pulse mini tiles.
+class _QuickVitals extends StatelessWidget {
+  final Store store;
+  final VoidCallback onTap;
+
+  const _QuickVitals({required this.store, required this.onTap});
+
+  (String, String, String)? _latest(String type) {
+    final v = store.vitals.where((x) => x.type == type).firstOrNull;
+    if (v == null) return null;
+    final value = type == 'bp' ? '${v.value1}/${v.value2}' : '${v.value1}';
+    return (value, formatWhen(v.at), type);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final items = [
+      _latest('bp'),
+      _latest('sugar'),
+      _latest('pulse'),
+    ].whereType<(String, String, String)>().toList();
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Row(
+      children: [
+        for (var i = 0; i < items.length; i++)
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(right: i == items.length - 1 ? 0 : 8),
+              child: ContentCard(
+                padding: const EdgeInsets.all(14),
+                child: InkWell(
+                  onTap: onTap,
+                  borderRadius: BorderRadius.circular(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        items[i].$3 == 'bp'
+                            ? t('BP', 'රුධිර පීඩනය', 'இரத்த அழுத்தம்')
+                            : items[i].$3 == 'sugar'
+                            ? t('Sugar', 'සීනි', 'சர்க்கரை')
+                            : t('Heart', 'හෘදය', 'இதயம்'),
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          color: kTextDim,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        items[i].$1,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          color: kText,
+                        ),
+                      ),
+                      Text(
+                        items[i].$2,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 13, color: kTextDim),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+// Appointment strip with date tile.
+class _AppointmentStrip extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+
+  const _AppointmentStrip({required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final nextAppt = Store.instance.appointments
+        .where((a) => a.at.isAfter(now))
+        .firstOrNull;
+    return ContentCard(
+      padding: const EdgeInsets.all(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Row(
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: tintOf(kAubergine),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: nextAppt == null
+                  ? Icon(Icons.event_note_rounded, color: kAubergine, size: 26)
+                  : Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          DateFormat('MMM').format(nextAppt.at).toUpperCase(),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: kAubergine,
+                          ),
+                        ),
+                        Text(
+                          '${nextAppt.at.day}',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            color: kAubergine,
+                            height: 1.1,
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    t('My Appointments', 'මගේ හමුවීම්', 'என் சந்திப்புகள்'),
+                    style: TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w800,
+                      color: kText,
+                    ),
+                  ),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 16, color: kTextDim),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: kTextDim, size: 30),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// Bottom navigation: four labeled tabs, 56px+ targets.
+class _BottomNav extends StatelessWidget {
+  final int tab;
+  final ValueChanged<int> onChanged;
+
+  const _BottomNav({required this.tab, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final items = [
+      (Icons.home_rounded, t('Today', 'අද', 'இன்று')),
+      (Icons.medication_rounded, t('Medications', 'ඖෂධ', 'மருந்துகள்')),
+      (Icons.monitor_heart_rounded, t('Vitals', 'වාර්තා', 'பரிசோதனைகள்')),
+      (Icons.settings_rounded, t('Settings', 'සැකසුම්', 'அமைப்புகள்')),
+    ];
+    return SafeArea(
+      top: false,
+      child: Container(
+        decoration: BoxDecoration(
+          color: kCard,
+          border: Border(top: BorderSide(color: kBorder)),
+        ),
+        child: Row(
+          children: [
+            for (var i = 0; i < items.length; i++)
+              Expanded(
+                child: TextButton(
+                  onPressed: () => onChanged(i),
+                  style: TextButton.styleFrom(
+                    foregroundColor: tab == i ? kPrimary : kTextDim,
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    shape: const RoundedRectangleBorder(),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(items[i].$1, size: 26),
+                      const SizedBox(height: 2),
+                      Text(
+                        items[i].$2,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: tab == i ? kPrimary : Colors.transparent,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+  String nextAppointmentLabel(Store store) {
+    final now = DateTime.now();
+    final upcoming = store.appointments.where((a) => a.at.isAfter(now)).toList();
+    if (upcoming.isEmpty) {
+      return t('Doctor visits', 'වෛද්‍ය හමුවීම්', 'மருத்துவர் சந்திப்புகள்');
+    }
+    final next = upcoming.first;
+    final when = DateFormat('EEE, MMM d - h:mm a').format(next.at);
+    return t(
+      'Next: ${next.doctor} • $when',
+      'ඊළඟ: ${next.doctor} • $when',
+      'அடுத்து: ${next.doctor} • $when',
+    );
+  }
+

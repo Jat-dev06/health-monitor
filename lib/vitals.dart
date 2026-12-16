@@ -84,7 +84,8 @@ VitalAssessment assessVital(VitalReading v) {
 }
 
 class VitalsPage extends StatefulWidget {
-  const VitalsPage({super.key});
+  final bool showBack;
+  const VitalsPage({super.key, this.showBack = true});
 
   @override
   State<VitalsPage> createState() => _VitalsPageState();
@@ -127,6 +128,7 @@ class _VitalsPageState extends State<VitalsPage> {
     return BigPage(
       title: t('My Numbers', 'මගේ අංක', 'என் எண்கள்'),
       color: kInfo,
+      showBack: widget.showBack,
       speech: [
         t(
           '${store.vitals.length} readings saved.',
@@ -172,7 +174,7 @@ class _VitalsPageState extends State<VitalsPage> {
           const SizedBox(height: 8),
           Text(
             t('Recent readings', 'මෑත කියවීම්', 'சமீபத்திய அளவீடுகள்'),
-            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+            style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
           ),
           if (store.vitals.isNotEmpty) ...[
             const SizedBox(height: 10),
@@ -189,7 +191,7 @@ class _VitalsPageState extends State<VitalsPage> {
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: ChoiceChip(
-                        label: Text(label, style: const TextStyle(fontSize: 18)),
+                        label: Text(label, style: TextStyle(fontSize: 18)),
                         selected: _filter == key,
                         onSelected: (_) => setState(() => _filter = key),
                       ),
@@ -214,7 +216,7 @@ class _VitalsPageState extends State<VitalsPage> {
                         'මෙම වර්ගයේ කියවීම් තවම නැත.',
                         'இந்த பிரிவில் இன்னும் அளவீடுகள் இல்லை.',
                       ),
-                style: const TextStyle(fontSize: 20, color: kTextDim),
+                style: TextStyle(fontSize: 20, color: kTextDim),
               ),
             )
           else
@@ -232,17 +234,17 @@ class _VitalsPageState extends State<VitalsPage> {
                 'පරාස සලකුණු සාමාන්‍ය මගපෙන්වීමක් පමණි.',
                 'அளவு குறிப்புகள் பொதுவான வழிகாட்டி மட்டுமே.',
               ),
-              style: const TextStyle(fontSize: 15, color: kTextDim),
+              style: TextStyle(fontSize: 15, color: kTextDim),
             ),
             const SizedBox(height: 14),
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
                 onPressed: () => _shareReadings(context),
-                icon: const Icon(Icons.share, size: 30),
+                icon: Icon(Icons.share, size: 30),
                 label: Text(
                   t('Send to family', 'පවුලට යවන්න', 'குடும்பத்திற்கு அனுப்பு'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
                   ),
@@ -366,7 +368,7 @@ class _ReadingTile extends StatelessWidget {
                       Flexible(
                         child: Text(
                           label,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.w700,
                             color: kText,
@@ -376,7 +378,7 @@ class _ReadingTile extends StatelessWidget {
                       const SizedBox(width: 6),
                       Text(
                         unit,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: kTextDim,
@@ -411,7 +413,7 @@ class _ReadingTile extends StatelessWidget {
                       if (v.note.isNotEmpty)
                         Text(
                           v.note,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
                             color: kTextDim,
@@ -422,14 +424,14 @@ class _ReadingTile extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     formatWhen(v.at),
-                    style: const TextStyle(fontSize: 16, color: kTextDim),
+                    style: TextStyle(fontSize: 16, color: kTextDim),
                   ),
                 ],
               ),
             ),
             IconButton(
               onPressed: onDelete,
-              icon: const Icon(Icons.delete_outline, size: 26),
+              icon: Icon(Icons.delete_outline, size: 26),
               color: kTextDim,
               tooltip: t('Delete', 'මකන්න', 'நீக்கு'),
             ),
@@ -591,7 +593,7 @@ class _VitalsRecorderPageState extends State<VitalsRecorderPage> {
                   children: [
                     for (final choice in _contextChoices)
                       ChoiceChip(
-                        label: Text(choice, style: const TextStyle(fontSize: 18)),
+                        label: Text(choice, style: TextStyle(fontSize: 18)),
                         selected: note == choice,
                         onSelected: (sel) => setState(() => note = sel ? choice : ''),
                       ),
@@ -603,7 +605,7 @@ class _VitalsRecorderPageState extends State<VitalsRecorderPage> {
                     onPressed: () => Navigator.pop(context),
                     child: Text(
                       t('Cancel', 'අවලංගු කරන්න', 'ரத்து செய்'),
-                      style: const TextStyle(fontSize: 20, color: kTextDim),
+                      style: TextStyle(fontSize: 20, color: kTextDim),
                     ),
                   ),
                 ),
@@ -614,7 +616,7 @@ class _VitalsRecorderPageState extends State<VitalsRecorderPage> {
             top: false,
             child: Container(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: kCard,
                 border: Border(top: BorderSide(color: kBorder)),
               ),
@@ -643,7 +645,7 @@ class _VitalsRecorderPageState extends State<VitalsRecorderPage> {
                   ),
                   child: Text(
                     t('Save this reading', 'මෙම කියවීම සුරකින්න', 'இந்த அளவீட்டை சேமி'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
                     ),
@@ -701,7 +703,7 @@ class _RangeGauge extends StatelessWidget {
                     flex: 25,
                     child: Container(
                       height: 8,
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         color: Color(0xFFF3D19E),
                         borderRadius: BorderRadius.horizontal(
                           left: Radius.circular(4),
@@ -722,7 +724,7 @@ class _RangeGauge extends StatelessWidget {
                     flex: 30,
                     child: Container(
                       height: 8,
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         color: Color(0xFFF3D19E),
                         borderRadius: BorderRadius.horizontal(
                           right: Radius.circular(4),
@@ -778,7 +780,7 @@ class _Stepper extends StatelessWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w700,
               color: kText,
@@ -799,7 +801,7 @@ class _Stepper extends StatelessWidget {
                   children: [
                     Text(
                       '$value',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 48,
                         fontWeight: FontWeight.w700,
                         color: kText,
@@ -808,7 +810,7 @@ class _Stepper extends StatelessWidget {
                     ),
                     Text(
                       unit,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
                         color: kTextDim,

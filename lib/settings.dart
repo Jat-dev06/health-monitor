@@ -3,13 +3,15 @@ import 'package:flutter/material.dart';
 import 'backup.dart';
 import 'l10n.dart';
 import 'notifications.dart';
+import 'pickers.dart';
 import 'store.dart';
 import 'ui.dart';
 import 'widget_bridge.dart';
 
 /// Settings: trip mode, backup, restore, and reminder times.
 class SettingsPage extends StatefulWidget {
-  const SettingsPage({super.key});
+  final bool showBack;
+  const SettingsPage({super.key, this.showBack = true});
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -22,6 +24,7 @@ class _SettingsPageState extends State<SettingsPage> {
     return BigPage(
       title: t('Settings', 'සැකසුම්', 'அமைப்புகள்'),
       color: kInfo,
+      showBack: widget.showBack,
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
@@ -29,10 +32,12 @@ class _SettingsPageState extends State<SettingsPage> {
             backgroundColor: store.paused ? tintOf(kWarning) : null,
             child: Column(
               children: [
-                const Icon(Icons.flight_takeoff_rounded,
+                Icon(Icons.flight_takeoff_rounded,
                     color: kWarning, size: 40),
                 const SizedBox(height: 10),
-                SwitchListTile(
+                Material(
+                  type: MaterialType.transparency,
+                  child: SwitchListTile(
                   value: store.paused,
                   onChanged: (v) async {
                     tapFeedback();
@@ -46,7 +51,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   activeThumbColor: kWarning,
                   title: Text(
                     t('Trip mode', 'සංචාර මාදිලිය', 'பயண முறை'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w700,
                       color: kText,
@@ -58,21 +63,210 @@ class _SettingsPageState extends State<SettingsPage> {
                       'සියලු සිහිත්තම් නවත්වන්න — ගමනකදී හෝ රෝහලේදී.',
                       'எல்லா நினைவூட்டல்களையும் நிறுத்து — பயணம் அல்லது மருத்துவமனை தங்கியிருக்கும் போது.',
                     ),
-                    style: const TextStyle(fontSize: 16, color: kTextDim),
+                    style: TextStyle(fontSize: 16, color: kTextDim),
                   ),
                 ),
+                ),
               ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // --- Appearance: dark mode ---
+          ContentCard(
+            child: Row(
+              children: [
+                Icon(
+                  ThemeKit.instance.dark
+                      ? Icons.dark_mode_rounded
+                      : Icons.light_mode_rounded,
+                  color: kPrimary,
+                  size: 34,
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        t('Dark mode', 'අඳුරු පෙනුම', 'இருள் பார்வை'),
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          color: kText,
+                        ),
+                      ),
+                      Text(
+                        t(
+                          'Easier on the eyes at night.',
+                          'රාත්‍රියේදී ඇස්වලට සැහැල්ලුයි.',
+                          'இரவில் கண்களுக்கு இதமானது.',
+                        ),
+                        style: TextStyle(fontSize: 16, color: kTextDim),
+                      ),
+                    ],
+                  ),
+                ),
+                Switch(
+                  value: ThemeKit.instance.dark,
+                  onChanged: (v) {
+                    tapFeedback();
+                    setState(() => ThemeKit.instance.set(v));
+                    Store.instance.saveDark();
+                  },
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // --- Appearance: typeface ---
+          ContentCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.font_download_rounded, color: kPrimary, size: 34),
+                const SizedBox(height: 8),
+                Text(
+                  t('Typeface', 'අකුරු විලාසය', 'எழுத்துரு'),
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    color: kText,
+                  ),
+                ),
+                Text(
+                  t(
+                    'Three ways to read — pick your favourite.',
+                    'කියවීමට ක්රම තුනක් — ඔබේ ප්‍රියතමය තෝරන්න.',
+                    'வாசிப்பதற்கு மூன்று வழிகள் — உங்களுக்கு பிடித்ததை தேர்வு செய்யுங்கள்.',
+                  ),
+                  style: TextStyle(fontSize: 16, color: kTextDim),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    for (final (code, label, previewFont) in [
+                      ('sans', 'Modern Sans', 'Plus Jakarta Sans'),
+                      ('legible', 'High legibility', 'Atkinson Hyperlegible'),
+                      ('serif', 'Warm Serif', 'Lora'),
+                    ])
+                      ChoiceChip(
+                        label: Text(
+                          label,
+                          style: TextStyle(
+                            fontSize: 19,
+                            fontFamily: previewFont,
+                          ),
+                        ),
+                        selected: store.fontFamily == code,
+                        onSelected: (_) {
+                          tapFeedback();
+                          setState(() => store.fontFamily = code);
+                          store.saveFontFamily();
+                        },
+                        labelPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // --- Appearance: text size ---
+          ContentCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.format_size, color: kPrimary, size: 34),
+                const SizedBox(height: 8),
+                Text(
+                  t('Text size', 'අකුරු ප්‍රමාණය', 'எழுத்து அளவு'),
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    color: kText,
+                  ),
+                ),
+                Text(
+                  t(
+                    'The whole app grows with your choice.',
+                    'ඔබේ තේරීමට අනුව යෙදුම ම විශාල වේ.',
+                    'உங்கள் தேர்வுக்கு ஏற்ப பயன்பாடு முழுவதும் பெரிதாகும்.',
+                  ),
+                  style: TextStyle(fontSize: 16, color: kTextDim),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    for (final (scale, label) in [
+                      (1.0, t('Standard', 'සාමාන්‍ය', 'சாதாரணம்')),
+                      (1.125, t('Large', 'ලොකු', 'பெரிது')),
+                      (1.25, t('Extra large', 'බොහෝ ලොකු', 'மிகப் பெரிது')),
+                      (1.4, t('Maximum', 'උපරිම', 'அதிகபட்சம்')),
+                    ])
+                      ChoiceChip(
+                        label: Text(label, style: TextStyle(fontSize: 19)),
+                        selected: Languages.instance.textScale == scale,
+                        onSelected: (_) {
+                          tapFeedback();
+                          setState(() {
+                            Languages.instance.setTextScale(scale);
+                            store.textScale = scale;
+                          });
+                          store.saveTextScale();
+                        },
+                        labelPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // --- Language ---
+          ContentCard(
+            child: SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => pickLanguage(context),
+                icon: Icon(Icons.language, size: 28, color: kPrimary),
+                label: Text(
+                  t('Language', 'භාෂාව', 'மொழி'),
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    color: kPrimary,
+                  ),
+                ),
+                style: OutlinedButton.styleFrom(
+                  side: BorderSide(color: kBorder, width: 1.5),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
+              ),
             ),
           ),
           const SizedBox(height: 16),
           ContentCard(
             child: Column(
               children: [
-                const Icon(Icons.cloud_sync_rounded, color: kInfo, size: 40),
+                Icon(Icons.cloud_sync_rounded, color: kInfo, size: 40),
                 const SizedBox(height: 10),
                 Text(
                   t('Save or move your data', 'දත්ත සුරකින්න හෝ මාරු කරන්න', 'தரவை சேமிக்க அல்லது மாற்ற'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 21,
                     fontWeight: FontWeight.w700,
                     color: kText,
@@ -86,14 +280,14 @@ class _SettingsPageState extends State<SettingsPage> {
                     'மருந்துகள், அளவீடுகள், சந்திப்புகள்,\nவரலாறு எல்லாம் ஒரு கோப்பில் சேமிக்கப்படும்.',
                   ),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 17, color: kTextDim),
+                  style: TextStyle(fontSize: 17, color: kTextDim),
                 ),
                 const SizedBox(height: 20),
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton.icon(
                     onPressed: () => _export(context),
-                    icon: const Icon(Icons.upload_file, size: 28),
+                    icon: Icon(Icons.upload_file, size: 28),
                     label: Text(t('Save backup file', 'උපතැති ගොනුව සුරකින්න', 'காப்பு கோப்பை சேமி')),
                   ),
                 ),
@@ -102,17 +296,17 @@ class _SettingsPageState extends State<SettingsPage> {
                   width: double.infinity,
                   child: OutlinedButton.icon(
                     onPressed: () => _restore(context),
-                    icon: const Icon(Icons.download, size: 28, color: kInfo),
+                    icon: Icon(Icons.download, size: 28, color: kInfo),
                     label: Text(
                       t('Restore from backup', 'උපතැති ගොනුවකින් පිළිගන්න', 'காப்புப்பிரதியிலிருந்து மீட்டமை'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
                         color: kInfo,
                       ),
                     ),
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: kInfo, width: 1.5),
+                      side: BorderSide(color: kInfo, width: 1.5),
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
                   ),

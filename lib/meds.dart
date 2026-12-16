@@ -7,7 +7,8 @@ import 'ui.dart';
 import 'week.dart';
 
 class MedsPage extends StatefulWidget {
-  const MedsPage({super.key});
+  final bool showBack;
+  const MedsPage({super.key, this.showBack = true});
 
   @override
   State<MedsPage> createState() => _MedsPageState();
@@ -44,6 +45,7 @@ class _MedsPageState extends State<MedsPage> {
     return BigPage(
       title: t('My Medicines', 'මගේ ඖෂධ', 'என் மருந்துகள்'),
       color: kPrimary,
+      showBack: widget.showBack,
       speech: speechParts.join(' '),
       body: store.meds.isEmpty
           ? EmptyMeds(onAdded: () => setState(() {}))
@@ -78,7 +80,7 @@ class _MedsPageState extends State<MedsPage> {
                           store.saveMeds();
                           setState(() {});
                         },
-                        icon: const Icon(Icons.done_all_rounded, size: 28),
+                        icon: Icon(Icons.done_all_rounded, size: 28),
                         label: Text(
                           t(
                             'Mark all ${slotLabel(activeSlot)} pills taken (${dueNowMeds.length})',
@@ -86,7 +88,7 @@ class _MedsPageState extends State<MedsPage> {
                             '${slotLabel(activeSlot)} மருந்துகள் அனைத்தும் எடுத்ததாக குறி (${dueNowMeds.length})',
                             'Tandakan semua pil ${slotLabel(activeSlot)} diambil (${dueNowMeds.length})',
                           ),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.w700,
                           ),
@@ -127,7 +129,7 @@ class _MedsPageState extends State<MedsPage> {
                       context,
                       onSaved: () => setState(() {}),
                     ),
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.notifications_active_outlined,
                       size: 26,
                       color: kPrimary,
@@ -138,14 +140,14 @@ class _MedsPageState extends State<MedsPage> {
                         'සිහිත්තම් වේලාවන්',
                         'நினைவூட்டல் நேரங்கள்',
                       ),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
                         color: kPrimary,
                       ),
                     ),
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: kPrimary, width: 1.5),
+                      side: BorderSide(color: kPrimary, width: 1.5),
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
                   ),
@@ -161,21 +163,21 @@ class _MedsPageState extends State<MedsPage> {
                         MaterialPageRoute(builder: (_) => const WeekPage()),
                       );
                     },
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.insights_rounded,
                       size: 26,
                       color: kPrimary,
                     ),
                     label: Text(
                       t('This week', 'මෙම සතිය', 'இந்த வாரம்'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
                         color: kPrimary,
                       ),
                     ),
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: kPrimary, width: 1.5),
+                      side: BorderSide(color: kPrimary, width: 1.5),
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
                   ),
@@ -199,14 +201,14 @@ class EmptyMeds extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const EmptyStateIcon(
+            EmptyStateIcon(
               icon: Icons.medication_rounded,
               color: kPrimary,
             ),
             const SizedBox(height: 24),
             Text(
               t('No medicines yet', 'තවම ඖෂධ නැත', 'இன்னும் மருந்துகள் இல்லை'),
-              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 10),
             Text(
@@ -216,7 +218,7 @@ class EmptyMeds extends StatelessWidget {
                 'உங்கள் மருந்துகளை இங்கே\nசேர்க்க குடும்பத்தினரிடம் கேளுங்கள்.',
               ),
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 20, color: kTextDim),
+              style: TextStyle(fontSize: 20, color: kTextDim),
             ),
             const SizedBox(height: 30),
             _AddMedButton(
@@ -269,7 +271,7 @@ class MedCard extends StatelessWidget {
                     children: [
                       Text(
                         med.name,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 25,
                           fontWeight: FontWeight.w700,
                           color: kText,
@@ -278,13 +280,13 @@ class MedCard extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         med.dosage,
-                        style: const TextStyle(fontSize: 19, color: kTextDim),
+                        style: TextStyle(fontSize: 19, color: kTextDim),
                       ),
                       if (med.note.isNotEmpty) ...[
                         const SizedBox(height: 6),
                         Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.info_outline_rounded,
                               size: 18,
                               color: kPrimary,
@@ -293,7 +295,7 @@ class MedCard extends StatelessWidget {
                             Expanded(
                               child: Text(
                                 med.note,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 17,
                                   color: kPrimary,
                                   fontWeight: FontWeight.w600,
@@ -321,7 +323,7 @@ class MedCard extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.alarm_on_rounded,
                                 size: 18,
                                 color: kEmergency,
@@ -329,7 +331,7 @@ class MedCard extends StatelessWidget {
                               const SizedBox(width: 6),
                               Text(
                                 t('Loud alarm', 'හඩ් අනතුරු ඇඟවීම', 'சத்தமான அலாரம்'),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w700,
                                   color: kEmergency,
@@ -344,7 +346,7 @@ class MedCard extends StatelessWidget {
                 ),
                 IconButton(
                   onPressed: onEdit,
-                  icon: const Icon(Icons.edit_outlined, size: 28),
+                  icon: Icon(Icons.edit_outlined, size: 28),
                   color: kTextDim,
                   tooltip: t('Edit medicine', 'ඖෂධය වෙනස් කරන්න', 'மருந்தை திருத்து'),
                 ),
@@ -461,10 +463,10 @@ class _AddMedButton extends StatelessWidget {
       width: double.infinity,
       child: FilledButton.icon(
         onPressed: onPressed,
-        icon: const Icon(Icons.add, size: 32),
+        icon: Icon(Icons.add, size: 32),
         label: Text(
           t('Add a medicine', 'ඖෂධයක් එකතු කරන්න', 'மருந்து சேர்'),
-          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
         ),
         style: FilledButton.styleFrom(
           backgroundColor: kPrimary,
@@ -504,7 +506,7 @@ class _MedsProgressCard extends StatelessWidget {
                     'අද $taken/$total ගෙන ඇත',
                     'இன்று $taken/$total எடுக்கப்பட்டது',
                   ),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
                     color: kText,
@@ -524,7 +526,7 @@ class _MedsProgressCard extends StatelessWidget {
                     const SizedBox(width: 6),
                     Text(
                       slotLabel(activeSlot),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
                         color: kPrimary,
@@ -542,7 +544,7 @@ class _MedsProgressCard extends StatelessWidget {
               value: ratio,
               minHeight: 8,
               backgroundColor: tintOf(kPrimary),
-              valueColor: const AlwaysStoppedAnimation<Color>(kPrimary),
+              valueColor: AlwaysStoppedAnimation<Color>(kPrimary),
             ),
           ),
         ],
@@ -610,7 +612,7 @@ void _showReminderTimesSheet(
         children: [
           Text(
             t('Reminder times', 'සිහිත්තම් වේලාවන්', 'நினைவூட்டல் நேரங்கள்'),
-            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+            style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 6),
           Text(
@@ -619,7 +621,7 @@ void _showReminderTimesSheet(
               'දිනපතා සිහිත්තම් සඳහා වේලාව තෝරන්න.',
               'தினசரி நினைவூட்டலுக்கான நேரத்தைத் தேர்ந்தெடுக்கவும்.',
             ),
-            style: const TextStyle(fontSize: 17, color: kTextDim),
+            style: TextStyle(fontSize: 17, color: kTextDim),
           ),
           const SizedBox(height: 18),
           for (final slot in daySlots) ...[
@@ -644,14 +646,14 @@ void _showReminderTimesSheet(
                             children: [
                               Text(
                                 slotLabel(slot),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 20,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
                               Text(
                                 formatHour(h),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 18,
                                   color: kPrimary,
                                   fontWeight: FontWeight.w700,
@@ -664,14 +666,14 @@ void _showReminderTimesSheet(
                           onPressed: h > minH
                               ? () => setSheet(() => hours[slot] = h - 1)
                               : null,
-                          icon: const Icon(Icons.remove_circle_outline, size: 32),
+                          icon: Icon(Icons.remove_circle_outline, size: 32),
                           color: kPrimary,
                         ),
                         IconButton(
                           onPressed: h < maxH
                               ? () => setSheet(() => hours[slot] = h + 1)
                               : null,
-                          icon: const Icon(Icons.add_circle_outline, size: 32),
+                          icon: Icon(Icons.add_circle_outline, size: 32),
                           color: kPrimary,
                         ),
                       ],
@@ -732,7 +734,7 @@ void _showMedSheet(
               existing == null
                   ? t('New medicine', 'නව ඖෂධයක්', 'புதிய மருந்து')
                   : t('Edit medicine', 'ඖෂධය වෙනස් කරන්න', 'மருந்தை திருத்து'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.bold,
               ),
@@ -740,38 +742,38 @@ void _showMedSheet(
             const SizedBox(height: 20),
             TextField(
               controller: nameCtrl,
-              style: const TextStyle(fontSize: 22),
+              style: TextStyle(fontSize: 22),
               decoration: InputDecoration(
                 labelText: t('Medicine name', 'ඖෂධයේ නම', 'மருந்தின் பெயர்'),
-                labelStyle: const TextStyle(fontSize: 20),
+                labelStyle: TextStyle(fontSize: 20),
                 border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 16),
             TextField(
               controller: doseCtrl,
-              style: const TextStyle(fontSize: 22),
+              style: TextStyle(fontSize: 22),
               decoration: InputDecoration(
                 labelText: t(
                   'How much? (e.g. 1 pill)',
                   'කොපමණද? (උදා: පෙති 1)',
                   'எவ்வளவு? (எ.கா: 1 மாத்திரை)',
                 ),
-                labelStyle: const TextStyle(fontSize: 20),
+                labelStyle: TextStyle(fontSize: 20),
                 border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 16),
             TextField(
               controller: noteCtrl,
-              style: const TextStyle(fontSize: 21),
+              style: TextStyle(fontSize: 21),
               decoration: InputDecoration(
                 labelText: t(
                   'Instructions (optional)',
                   'උපදෙස් (අවශ්‍ය නම්)',
                   'வழிமுறைகள் (விருப்பம்)',
                 ),
-                labelStyle: const TextStyle(fontSize: 19),
+                labelStyle: TextStyle(fontSize: 19),
                 border: const OutlineInputBorder(),
               ),
             ),
@@ -782,7 +784,7 @@ void _showMedSheet(
               children: [
                 for (final hint in quickNotes)
                   ActionChip(
-                    label: Text(hint, style: const TextStyle(fontSize: 17)),
+                    label: Text(hint, style: TextStyle(fontSize: 17)),
                     onPressed: () => setSheet(() => noteCtrl.text = hint),
                   ),
               ],
@@ -790,7 +792,7 @@ void _showMedSheet(
             const SizedBox(height: 16),
             TextField(
               controller: supplyCtrl,
-              style: const TextStyle(fontSize: 21),
+              style: TextStyle(fontSize: 21),
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
                 labelText: t(
@@ -798,19 +800,21 @@ void _showMedSheet(
                   'බෝතලයේ පෙති ගණන (අවශ්‍ය නම්)',
                   'பாட்டிலில் உள்ள மாத்திரைகள் (விருப்பம்)',
                 ),
-                labelStyle: const TextStyle(fontSize: 19),
+                labelStyle: TextStyle(fontSize: 19),
                 border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),
-            SwitchListTile(
+            Material(
+              type: MaterialType.transparency,
+              child: SwitchListTile(
               value: alarmOn,
               onChanged: (v) => setSheet(() => alarmOn = v),
               activeThumbColor: kEmergency,
               contentPadding: const EdgeInsets.symmetric(horizontal: 8),
               title: Text(
                 t('Loud alarm', 'හඩ් අනතුරු ඇඟවීම', 'சத்தமான அலாரம்'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
                   color: kText,
@@ -822,13 +826,14 @@ void _showMedSheet(
                   'නවත්වන තුරු හඩ් නඟා නාද කරයි — කිසිවිටෙක මඟ නොහැරිය යුතු ඖෂධ සඳහා.',
                   'நிற்கும் வரை சத்தமாக ஒலிக்கும் — எப்பக்காவது தவறக்கூடாத மருந்துகளுக்கு.',
                 ),
-                style: const TextStyle(fontSize: 16, color: kTextDim),
+                style: TextStyle(fontSize: 16, color: kTextDim),
               ),
+            ),
             ),
             const SizedBox(height: 12),
             Text(
               t('When to take it?', 'කවදාද ගන්නේ?', 'எப்போது எடுக்க வேண்டும்?'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
               ),
@@ -842,7 +847,7 @@ void _showMedSheet(
                   FilterChip(
                     label: Text(
                       '${slotLabel(slot)} (${slotTimeHint(slot)})',
-                      style: const TextStyle(fontSize: 18),
+                      style: TextStyle(fontSize: 18),
                     ),
                     selected: selected.contains(slot),
                     onSelected: (v) =>
@@ -918,7 +923,7 @@ void _showMedSheet(
                 ),
                 child: Text(
                   t('Save medicine', 'ඖෂධය සුරකින්න', 'மருந்தை சேமி'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
                   ),
@@ -953,10 +958,10 @@ void _showMedSheet(
                     Navigator.pop(ctx);
                     onSaved();
                   },
-                  icon: const Icon(Icons.delete_outline, color: kEmergency),
+                  icon: Icon(Icons.delete_outline, color: kEmergency),
                   label: Text(
                     t('Delete medicine', 'ඖෂධය මකන්න', 'மருந்தை நீக்கு'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w600,
                       color: kEmergency,

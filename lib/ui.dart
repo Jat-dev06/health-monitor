@@ -9,23 +9,61 @@ import 'tts.dart';
 // Design system: warm, calm, senior-friendly sizes.
 // Minimum text 17px, minimum touch target 56px, high contrast.
 
-// Brand colors
-const kPrimary = Color(0xFF0F6B5C); // deep teal — medicines, general
-const kInfo = Color(0xFF23527C); // deep navy — vitals & data
-const kEmergency = Color(0xFFB3261E); // emergency red only
-const kWarning = Color(0xFFB45309); // warm amber — due reminders / caution
-const kAubergine = Color(0xFF6D4A7C); // muted plum — appointments
-const kCharcoal = Color(0xFF232931); // calm dark header for Emergency screen
+/// Light/dark mode. Palette below is theme-aware; screens rebuild via notifier.
+class ThemeKit extends ChangeNotifier {
+  ThemeKit._();
+  static final ThemeKit instance = ThemeKit._();
+  bool dark = false;
+  void set(bool d) {
+    if (dark == d) return;
+    dark = d;
+    notifyListeners();
+  }
 
-// Neutrals (warm paper-white palette to reduce glare)
-const kBg = Color(0xFFF6F5F0);
-const kCard = Color(0xFFFFFFFF);
-const kBorder = Color(0xFFE4E2DC);
-const kText = Color(0xFF1B1F24);
-const kTextDim = Color(0xFF5A636E);
+  void toggle() => set(!dark);
+}
+
+// Brand colors — theme-aware getters (AAA contrast in both themes).
+Color get kPrimary =>
+    ThemeKit.instance.dark ? const Color(0xFF7CEFD9) : const Color(0xFF335C41); // sage / glowing teal
+Color get kInfo =>
+    ThemeKit.instance.dark ? const Color(0xFF7DD8E8) : const Color(0xFF1F5F58); // deep teal-navy
+Color get kEmergency =>
+    ThemeKit.instance.dark ? const Color(0xFFFFC94D) : const Color(0xFF93371F); // terracotta / glowing amber
+Color get kWarning =>
+    ThemeKit.instance.dark ? const Color(0xFFFFC94D) : const Color(0xFF6E530F); // amber
+Color get kAubergine =>
+    ThemeKit.instance.dark ? const Color(0xFFE2B8CC) : const Color(0xFF6B3A4E); // plum
+Color get kCharcoal =>
+    ThemeKit.instance.dark ? const Color(0xFF2A3230) : const Color(0xFF232931);
+
+/// Foreground color to use on top of a filled accent (button text etc.).
+Color get kOnAccent =>
+    ThemeKit.instance.dark ? const Color(0xFF0E1412) : Colors.white;
+
+// Neutrals (warm paper-white day / deep obsidian-charcoal night)
+Color get kBg =>
+    ThemeKit.instance.dark ? const Color(0xFF141917) : const Color(0xFFF6F3EC);
+Color get kCard =>
+    ThemeKit.instance.dark ? const Color(0xFF222B26) : Colors.white;
+Color get kBorder =>
+    ThemeKit.instance.dark ? const Color(0x2EF5F3EC) : const Color(0xFFE4E2DC);
+Color get kText =>
+    ThemeKit.instance.dark ? const Color(0xFFF5F3EC) : const Color(0xFF1C2320);
+Color get kTextDim =>
+    ThemeKit.instance.dark ? const Color(0xFFC7CFC6) : const Color(0xFF49544D);
 
 // Tints (icon tiles, selected states)
-Color tintOf(Color color) => Color.alphaBlend(color.withAlpha(24), Colors.white);
+Color tintOf(Color color) => Color.alphaBlend(color.withAlpha(24), kCard);
+
+// Typeface switcher: three curated, ultra-legible families.
+const kFontFamilies = <String, String>{
+  'sans': 'Plus Jakarta Sans',
+  'legible': 'Atkinson Hyperlegible',
+  'serif': 'Lora',
+};
+
+String fontFamilyOf(String code) => kFontFamilies[code] ?? kFontFamilies['sans']!;
 
 String slotLabel(String slot) => switch (slot) {
   'Morning' => t('Morning', 'උදේ', 'காலை'),
@@ -132,7 +170,7 @@ class BigCard extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.w700,
                           color: kText,
@@ -142,7 +180,7 @@ class BigCard extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         subtitle,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 17,
                           color: kTextDim,
                           height: 1.25,
@@ -198,7 +236,7 @@ class SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text.toUpperCase(),
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 15,
         fontWeight: FontWeight.w700,
         letterSpacing: 1.2,
@@ -211,21 +249,24 @@ class SectionLabel extends StatelessWidget {
 /// Screen header with a clear, labeled Back pill button and optional read-aloud.
 class BigHeader extends StatelessWidget {
   final String title;
-  final Color color;
+  final Color? color;
   final String? speech;
+  final bool showBack;
 
   const BigHeader({
     super.key,
     required this.title,
-    this.color = kPrimary,
+    this.color,
     this.speech,
+    this.showBack = true,
   });
 
   @override
   Widget build(BuildContext context) {
+    final c = color ?? kPrimary;
     return Container(
       decoration: BoxDecoration(
-        color: color,
+        color: c,
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
       ),
       padding: EdgeInsets.only(
@@ -236,8 +277,9 @@ class BigHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
+          if (showBack)
           Material(
-            color: Colors.white.withAlpha(36),
+            color: kOnAccent.withAlpha(36),
             borderRadius: BorderRadius.circular(14),
             child: InkWell(
               onTap: () => Navigator.pop(context),
@@ -250,14 +292,14 @@ class BigHeader extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.arrow_back, color: Colors.white, size: 28),
+                    Icon(Icons.arrow_back, color: kOnAccent, size: 28),
                     const SizedBox(width: 6),
                     Text(
                       t('Back', 'ආපසු', 'பின்செல்'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                        color: kOnAccent,
                       ),
                     ),
                   ],
@@ -269,26 +311,26 @@ class BigHeader extends StatelessWidget {
           Expanded(
             child: Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 26,
                 fontWeight: FontWeight.w700,
-                color: Colors.white,
+                color: kOnAccent,
                 height: 1.2,
               ),
             ),
           ),
           if (speech != null)
             Material(
-              color: Colors.white.withAlpha(36),
+              color: kOnAccent.withAlpha(36),
               borderRadius: BorderRadius.circular(14),
               child: InkWell(
                 onTap: () => Tts.instance.speakOrStop(speech!),
                 borderRadius: BorderRadius.circular(14),
-                child: const Padding(
+                child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                   child: Icon(
                     Icons.volume_up_rounded,
-                    color: Colors.white,
+                    color: kOnAccent,
                     size: 28,
                   ),
                 ),
@@ -303,16 +345,18 @@ class BigHeader extends StatelessWidget {
 /// Simple page scaffold for sub-screens.
 class BigPage extends StatelessWidget {
   final String title;
-  final Color color;
+  final Color? color;
   final Widget body;
   final String? speech;
+  final bool showBack;
 
   const BigPage({
     super.key,
     required this.title,
-    required this.color,
+    this.color,
     required this.body,
     this.speech,
+    this.showBack = true,
   });
 
   @override
@@ -321,7 +365,12 @@ class BigPage extends StatelessWidget {
       backgroundColor: kBg,
       body: Column(
         children: [
-          BigHeader(title: title, color: color, speech: speech),
+          BigHeader(
+            title: title,
+            color: color,
+            speech: speech,
+            showBack: showBack,
+          ),
           Expanded(child: body),
         ],
       ),
@@ -414,15 +463,16 @@ Future<void> showBigDialog(
   BuildContext context, {
   required String title,
   required String message,
-  Color color = kPrimary,
+  Color? color,
 }) {
+  final c = color ?? kPrimary;
   return showDialog(
     context: context,
     builder: (ctx) => AlertDialog(
       backgroundColor: kCard,
       title: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 25,
           fontWeight: FontWeight.w700,
           color: kText,
@@ -430,7 +480,7 @@ Future<void> showBigDialog(
       ),
       content: Text(
         message,
-        style: const TextStyle(fontSize: 21, color: kText, height: 1.3),
+        style: TextStyle(fontSize: 21, color: kText, height: 1.3),
       ),
       actionsPadding: const EdgeInsets.all(12),
       actions: [
@@ -441,7 +491,7 @@ Future<void> showBigDialog(
             style: TextStyle(
               fontSize: 23,
               fontWeight: FontWeight.w700,
-              color: color,
+              color: c,
             ),
           ),
         ),
@@ -456,15 +506,16 @@ Future<bool> showConfirmDialog(
   required String title,
   required String message,
   required String confirmLabel,
-  Color confirmColor = kEmergency,
+  Color? confirmColor,
 }) async {
+  final cc = confirmColor ?? kEmergency;
   final result = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
       backgroundColor: kCard,
       title: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 25,
           fontWeight: FontWeight.w700,
           color: kText,
@@ -472,7 +523,7 @@ Future<bool> showConfirmDialog(
       ),
       content: Text(
         message,
-        style: const TextStyle(fontSize: 21, color: kText, height: 1.3),
+        style: TextStyle(fontSize: 21, color: kText, height: 1.3),
       ),
       actionsPadding: const EdgeInsets.all(12),
       actions: [
@@ -480,7 +531,7 @@ Future<bool> showConfirmDialog(
           onPressed: () => Navigator.pop(ctx, false),
           child: Text(
             t('Cancel', 'අවලංගු කරන්න', 'ரத்து செய்'),
-            style: const TextStyle(fontSize: 21, color: kTextDim),
+            style: TextStyle(fontSize: 21, color: kTextDim),
           ),
         ),
         TextButton(
@@ -490,7 +541,7 @@ Future<bool> showConfirmDialog(
             style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w700,
-              color: confirmColor,
+              color: cc,
             ),
           ),
         ),

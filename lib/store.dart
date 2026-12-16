@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'ui.dart';
+
 // ---------- Data models ----------
 
 class Medication {
@@ -146,6 +148,8 @@ class Store {
     conditions = sp.getString('conditions') ?? '';
     lang = sp.getString('lang') ?? 'en';
     paused = sp.getBool('paused') ?? false;
+    ThemeKit.instance.dark = sp.getBool('dark') ?? false;
+    fontFamily = sp.getString('fontFamily') ?? 'sans';
     final rawHours = sp.getString('slotHours');
     if (rawHours != null) {
       slotHours = {
@@ -292,6 +296,20 @@ class Store {
   Future<void> savePaused() async {
     final sp = await SharedPreferences.getInstance();
     await sp.setBool('paused', paused);
+  }
+
+  /// Dark mode.
+  Future<void> saveDark() async {
+    final sp = await SharedPreferences.getInstance();
+    await sp.setBool('dark', ThemeKit.instance.dark);
+  }
+
+  /// Typeface choice: 'sans' | 'legible' | 'serif'.
+  String fontFamily = 'sans';
+
+  Future<void> saveFontFamily() async {
+    final sp = await SharedPreferences.getInstance();
+    await sp.setString('fontFamily', fontFamily);
   }
 
   Future<void> saveTextScale() async {

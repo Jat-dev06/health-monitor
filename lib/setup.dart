@@ -137,7 +137,7 @@ class _SetupPageState extends State<SetupPage> {
             top: false,
             child: Container(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: kCard,
                 border: Border(top: BorderSide(color: kBorder)),
               ),
@@ -155,7 +155,7 @@ class _SetupPageState extends State<SetupPage> {
                         ),
                         child: Text(
                           t('Back', 'ආපසු', 'பின்செல்'),
-                          style: const TextStyle(fontSize: 21),
+                          style: TextStyle(fontSize: 21),
                         ),
                       ),
                     ),
@@ -173,7 +173,7 @@ class _SetupPageState extends State<SetupPage> {
                         _step < 2
                             ? t('Next', 'ඊළඟ', 'அடுத்து')
                             : t('Finish setup', 'සූදානම්', 'முடி'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.w700,
                         ),
@@ -199,7 +199,7 @@ class _SetupPageState extends State<SetupPage> {
             'ඔබේ භාෂාව තෝරන්න',
             'உங்கள் மொழியைத் தேர்ந்தெடுக்கவும்',
           ),
-          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+          style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 12),
         Wrap(
@@ -213,7 +213,7 @@ class _SetupPageState extends State<SetupPage> {
               ('ta', 'தமிழ்'),
             ])
               ChoiceChip(
-                label: Text(label, style: const TextStyle(fontSize: 20)),
+                label: Text(label, style: TextStyle(fontSize: 20)),
                 selected: Languages.instance.code == code,
                 onSelected: (_) {
                   tapFeedback();
@@ -233,7 +233,7 @@ class _SetupPageState extends State<SetupPage> {
         const SizedBox(height: 24),
         Text(
           t('Text size', 'අකුරු ප්‍රමාණය', 'எழுத்து அளவு'),
-          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+          style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 12),
         Wrap(
@@ -241,12 +241,13 @@ class _SetupPageState extends State<SetupPage> {
           runSpacing: 10,
           children: [
             for (final (scale, label) in [
-              (1.0, t('Normal', 'සාමාන්‍ය', 'சாதாரணம்')),
-              (1.15, t('Large', 'ලොකු', 'பெரிது')),
-              (1.3, t('Extra large', 'බොහෝ ලොකු', 'மிகப் பெரிது')),
+              (1.0, t('Standard', 'සාමාන්‍ය', 'சாதாரணம்')),
+              (1.125, t('Large', 'ලොකු', 'பெரிது')),
+              (1.25, t('Extra large', 'බොහෝ ලොකු', 'மிகப் பெரிது')),
+              (1.4, t('Maximum', 'උපරිම', 'அதிகபட்சம்')),
             ])
               ChoiceChip(
-                label: Text(label, style: const TextStyle(fontSize: 20)),
+                label: Text(label, style: TextStyle(fontSize: 20)),
                 selected: Languages.instance.textScale == scale,
                 onSelected: (_) {
                   tapFeedback();
@@ -273,7 +274,7 @@ class _SetupPageState extends State<SetupPage> {
                   color: tintOf(kPrimary),
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.medication_rounded,
                   color: kPrimary,
                   size: 28,
@@ -287,7 +288,7 @@ class _SetupPageState extends State<SetupPage> {
                     'පෙරදසුන: උදේ පෙති 1ක් ගන්න',
                     'முன்னோட்டம்: காலையில் 1 மாத்திரை எடுக்கவும்',
                   ),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w600,
                     color: kText,
@@ -311,7 +312,7 @@ class _SetupPageState extends State<SetupPage> {
             'ඔබේ නම සහ උදවුකරු',
             'உங்கள் பெயர் & உதவியாளர்',
           ),
-          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+          style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 6),
         Text(
@@ -320,12 +321,12 @@ class _SetupPageState extends State<SetupPage> {
             'අවශ්‍ය නම් පමණි — ඕනෑම වේලාවක වෙනස් කළ හැක.',
             'விருப்பமானது — எப்போது வேண்டுமானாலும் மாற்றலாம்.',
           ),
-          style: const TextStyle(fontSize: 17, color: kTextDim),
+          style: TextStyle(fontSize: 17, color: kTextDim),
         ),
         const SizedBox(height: 18),
         TextField(
           controller: _userNameCtrl,
-          style: const TextStyle(fontSize: 21),
+          style: TextStyle(fontSize: 21),
           decoration: InputDecoration(
             labelText: t(
               'What should we call you? (optional)',
@@ -342,7 +343,7 @@ class _SetupPageState extends State<SetupPage> {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.emergency_rounded, color: kEmergency, size: 28),
+                  Icon(Icons.emergency_rounded, color: kEmergency, size: 28),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -351,7 +352,7 @@ class _SetupPageState extends State<SetupPage> {
                         '"උදව් අමතන්න" කාටද කතා කළ යුත්තේ?',
                         '"உதவிக்கு அழைக்க" யாரை அழைக்க வேண்டும்?',
                       ),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
                       ),
@@ -362,7 +363,7 @@ class _SetupPageState extends State<SetupPage> {
               const SizedBox(height: 14),
               TextField(
                 controller: _helperNameCtrl,
-                style: const TextStyle(fontSize: 21),
+                style: TextStyle(fontSize: 21),
                 decoration: InputDecoration(
                   labelText: t('Helper name', 'උදවුකරුගේ නම', 'உதவியாளர் பெயர்'),
                 ),
@@ -370,7 +371,7 @@ class _SetupPageState extends State<SetupPage> {
               const SizedBox(height: 14),
               TextField(
                 controller: _helperPhoneCtrl,
-                style: const TextStyle(fontSize: 21),
+                style: TextStyle(fontSize: 21),
                 keyboardType: TextInputType.phone,
                 decoration: InputDecoration(
                   labelText: t(
@@ -383,7 +384,7 @@ class _SetupPageState extends State<SetupPage> {
               const SizedBox(height: 14),
               TextField(
                 controller: _serviceNumCtrl,
-                style: const TextStyle(fontSize: 21),
+                style: TextStyle(fontSize: 21),
                 keyboardType: TextInputType.phone,
                 decoration: InputDecoration(
                   labelText: t(
@@ -422,7 +423,7 @@ class _SetupPageState extends State<SetupPage> {
             'මගේ සෞඛ්‍ය කාඩ්පත (අවශ්‍ය නම්)',
             'என் உடல்நல அட்டை (விருப்பம்)',
           ),
-          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+          style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 6),
         Text(
@@ -431,12 +432,12 @@ class _SetupPageState extends State<SetupPage> {
             'වෛද්‍යවරුන්ට හෝ හදිසි අවස්ථාවකදී ප්‍රයෝජනවත් වේ.',
             'மருத்துவர்கள் அல்லது அவசர காலத்தில் உதவியாக இருக்கும்.',
           ),
-          style: const TextStyle(fontSize: 17, color: kTextDim),
+          style: TextStyle(fontSize: 17, color: kTextDim),
         ),
         const SizedBox(height: 18),
         Text(
           t('Blood type', 'රුධිර වර්ගය', 'இரத்த வகை'),
-          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 10),
         Wrap(
@@ -446,14 +447,14 @@ class _SetupPageState extends State<SetupPage> {
             ChoiceChip(
               label: Text(
                 t('Not sure', 'දන්නේ නැත', 'தெரியாது'),
-                style: const TextStyle(fontSize: 18),
+                style: TextStyle(fontSize: 18),
               ),
               selected: _bloodType.isEmpty,
               onSelected: (_) => setState(() => _bloodType = ''),
             ),
             for (final bt in bloodTypes)
               ChoiceChip(
-                label: Text(bt, style: const TextStyle(fontSize: 18)),
+                label: Text(bt, style: TextStyle(fontSize: 18)),
                 selected: _bloodType == bt,
                 onSelected: (sel) =>
                     setState(() => _bloodType = sel ? bt : ''),
@@ -463,7 +464,7 @@ class _SetupPageState extends State<SetupPage> {
         const SizedBox(height: 18),
         TextField(
           controller: _allergiesCtrl,
-          style: const TextStyle(fontSize: 21),
+          style: TextStyle(fontSize: 21),
           decoration: InputDecoration(
             labelText: t(
               'Allergies (optional)',
@@ -479,7 +480,7 @@ class _SetupPageState extends State<SetupPage> {
           children: [
             for (final (label, excl) in allergyChips)
               ActionChip(
-                label: Text(label, style: const TextStyle(fontSize: 17)),
+                label: Text(label, style: TextStyle(fontSize: 17)),
                 onPressed: () =>
                     _appendChip(_allergiesCtrl, label, exclusive: excl),
               ),
@@ -488,7 +489,7 @@ class _SetupPageState extends State<SetupPage> {
         const SizedBox(height: 18),
         TextField(
           controller: _conditionsCtrl,
-          style: const TextStyle(fontSize: 21),
+          style: TextStyle(fontSize: 21),
           decoration: InputDecoration(
             labelText: t(
               'Medical conditions (optional)',
@@ -504,7 +505,7 @@ class _SetupPageState extends State<SetupPage> {
           children: [
             for (final (label, excl) in conditionChips)
               ActionChip(
-                label: Text(label, style: const TextStyle(fontSize: 17)),
+                label: Text(label, style: TextStyle(fontSize: 17)),
                 onPressed: () =>
                     _appendChip(_conditionsCtrl, label, exclusive: excl),
               ),
@@ -524,7 +525,7 @@ class _SetupHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: kPrimary,
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
       ),
@@ -546,7 +547,7 @@ class _SetupHeader extends StatelessWidget {
                     'My Health වෙත සාදරයෙන් පිළිගනිමු',
                     'My Health-க்கு வரவேற்கிறோம்',
                   ),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 25,
                     fontWeight: FontWeight.w700,
                     color: Colors.white,
@@ -568,7 +569,7 @@ class _SetupHeader extends StatelessWidget {
                     ),
                     child: Text(
                       t('Skip', 'මඟහරින්න', 'தவிர்'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                         color: Colors.white,
@@ -586,7 +587,7 @@ class _SetupHeader extends StatelessWidget {
               'පියවර ${step + 1} / 3',
               'படி ${step + 1} / 3',
             ),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w600,
               color: Color(0xE6FFFFFF),

@@ -67,11 +67,11 @@ class _EmergencyPageState extends State<EmergencyPage> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.emergency_rounded, size: 76, color: Colors.white),
+                  Icon(Icons.emergency_rounded, size: 76, color: Colors.white),
                   const SizedBox(height: 8),
                   Text(
                     t('CALL FOR HELP', 'උදව් අමතන්න', 'உதவிக்கு அழைக்க'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 32,
                       fontWeight: FontWeight.bold,
                       color: Colors.white,
@@ -81,7 +81,7 @@ class _EmergencyPageState extends State<EmergencyPage> {
                     const SizedBox(height: 4),
                     Text(
                       store.emergencyName,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.w600,
                         color: Color(0xE6FFFFFF),
@@ -103,7 +103,7 @@ class _EmergencyPageState extends State<EmergencyPage> {
               children: [
                 Text(
                   t('In a real emergency:', 'හදිසි අවස්ථාවකදී:', 'உண்மையான அவசர காலத்தில்:'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
                   ),
@@ -115,7 +115,7 @@ class _EmergencyPageState extends State<EmergencyPage> {
                     '1. සන්සුන් වන්න.\n2. රතු බොත්තම ඔබන්න.\n3. කවුරුත් නොපිළිතුරු දුන්නේ නම් $serviceNum අමතන්න.',
                     '1. அமைதியாக இருங்கள்.\n2. சிவப்பு பொத்தானை அழுத்துங்கள்.\n3. பதில் வரவில்லை என்றால் $serviceNum ஐ அழைக்கவும்.',
                   ),
-                  style: const TextStyle(fontSize: 22, height: 1.6),
+                  style: TextStyle(fontSize: 22, height: 1.6),
                 ),
                 const SizedBox(height: 16),
                 SizedBox(
@@ -130,17 +130,17 @@ class _EmergencyPageState extends State<EmergencyPage> {
                       ),
                       phone: serviceNum,
                     ),
-                    icon: const Icon(Icons.local_hospital_rounded, size: 28, color: kEmergency),
+                    icon: Icon(Icons.local_hospital_rounded, size: 28, color: kEmergency),
                     label: Text(
                       t('Call $serviceNum', '$serviceNum අමතන්න', '$serviceNum ஐ அழை', 'Panggil $serviceNum'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
                         color: kEmergency,
                       ),
                     ),
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: kEmergency, width: 2),
+                      side: BorderSide(color: kEmergency, width: 2),
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
                   ),
@@ -221,14 +221,14 @@ class _ContactCard extends StatelessWidget {
         children: [
           Text(
             t('My helper', 'මගේ උදවුකරු', 'என் உதவியாளர்'),
-            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
           Text(
             hasContact
                 ? '${store.emergencyName} - ${store.emergencyPhone}'
                 : t('No helper saved yet.', 'තවම උදවුකරු සුරකින්නේ නැත.', 'இன்னும் உதவியாளர் சேமிக்கப்படவில்லை.'),
-            style: const TextStyle(fontSize: 22),
+            style: TextStyle(fontSize: 22),
           ),
           const SizedBox(height: 14),
           SizedBox(
@@ -244,14 +244,14 @@ class _ContactCard extends StatelessWidget {
                 hasContact
                     ? t('Change helper', 'උදවුකරු වෙනස් කරන්න', 'உதவியாளரை மாற்று')
                     : t('Save my helper', 'උදවුකරු සුරකින්න', 'உதவியாளரை சேமி'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
                   color: kEmergency,
                 ),
               ),
               style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: kEmergency, width: 2),
+                side: BorderSide(color: kEmergency, width: 2),
                 padding: const EdgeInsets.symmetric(vertical: 14),
               ),
             ),
@@ -274,33 +274,33 @@ class _ContactCard extends StatelessWidget {
         children: [
             Text(
               t('My helper', 'මගේ උදවුකරු', 'என் உதவியாளர்'),
-              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 20),
             TextField(
               controller: nameCtrl,
-              style: const TextStyle(fontSize: 22),
+              style: TextStyle(fontSize: 22),
               decoration: InputDecoration(
                 labelText: t('Helper name', 'උදවුකරුගේ නම', 'உதவியாளர் பெயர்'),
-                labelStyle: const TextStyle(fontSize: 20),
+                labelStyle: TextStyle(fontSize: 20),
                 border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 16),
             TextField(
               controller: phoneCtrl,
-              style: const TextStyle(fontSize: 22),
+              style: TextStyle(fontSize: 22),
               keyboardType: TextInputType.phone,
               decoration: InputDecoration(
                 labelText: t('Helper phone number', 'උදවුකරුගේ දුරකථන අංකය', 'உதவியாளர் தொலைபேசி எண்'),
-                labelStyle: const TextStyle(fontSize: 20),
+                labelStyle: TextStyle(fontSize: 20),
                 border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 16),
             TextField(
               controller: serviceCtrl,
-              style: const TextStyle(fontSize: 22),
+              style: TextStyle(fontSize: 22),
               keyboardType: TextInputType.phone,
               decoration: InputDecoration(
                 labelText: t(
@@ -308,7 +308,7 @@ class _ContactCard extends StatelessWidget {
                   'හදිසි අංකය (උදා: 1990 / 119)',
                   'அவசர எண் (எ.கா: 1990 / 911)',
                 ),
-                labelStyle: const TextStyle(fontSize: 19),
+                labelStyle: TextStyle(fontSize: 19),
                 border: const OutlineInputBorder(),
               ),
             ),
@@ -347,7 +347,7 @@ class _ContactCard extends StatelessWidget {
                 ),
                 child: Text(
                   t('Save helper', 'උදවුකරු සුරකින්න', 'உதவியாளரை சேமி'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
                   ),
@@ -380,12 +380,12 @@ class _HealthCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.badge_rounded, color: kInfo, size: 28),
+              Icon(Icons.badge_rounded, color: kInfo, size: 28),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   t('My Health Card', 'මගේ සෞඛ්‍ය කාඩ්පත', 'என் உடல்நல அட்டை'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 23,
                     fontWeight: FontWeight.bold,
                   ),
@@ -401,7 +401,7 @@ class _HealthCard extends StatelessWidget {
                 'වෛද්‍යවරයෙකුට පෙන්වීමට රුධිර වර්ගය, අසාත්මිකතා හෝ රෝග තත්ත්වයන් සුරකින්න.',
                 'மருத்துவரிடம் காட்ட இரத்த வகை, ஒவ்வாமை அல்லது நோய்களை சேமிக்கவும்.',
               ),
-              style: const TextStyle(fontSize: 18, color: kTextDim),
+              style: TextStyle(fontSize: 18, color: kTextDim),
             )
           else ...[
             if (store.bloodType.isNotEmpty)
@@ -431,17 +431,17 @@ class _HealthCard extends StatelessWidget {
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: () => _editHealthCard(context),
-                  icon: const Icon(Icons.edit_outlined, size: 24, color: kInfo),
+                  icon: Icon(Icons.edit_outlined, size: 24, color: kInfo),
                   label: Text(
                     t('Edit info', 'වෙනස් කරන්න', 'திருத்து'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 19,
                       fontWeight: FontWeight.w700,
                       color: kInfo,
                     ),
                   ),
                   style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: kInfo, width: 1.5),
+                    side: BorderSide(color: kInfo, width: 1.5),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
                 ),
@@ -451,17 +451,17 @@ class _HealthCard extends StatelessWidget {
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: _shareCard,
-                    icon: const Icon(Icons.share, size: 24, color: kInfo),
+                    icon: Icon(Icons.share, size: 24, color: kInfo),
                     label: Text(
                       t('Share', 'බෙදාගන්න', 'பகிர்'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.w700,
                         color: kInfo,
                       ),
                     ),
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: kInfo, width: 1.5),
+                      side: BorderSide(color: kInfo, width: 1.5),
                       padding: const EdgeInsets.symmetric(vertical: 12),
                     ),
                   ),
@@ -508,12 +508,12 @@ class _HealthCard extends StatelessWidget {
           children: [
             Text(
               t('My Health Card', 'මගේ සෞඛ්‍ය කාඩ්පත', 'என் உடல்நல அட்டை'),
-              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
             TextField(
               controller: userNameCtrl,
-              style: const TextStyle(fontSize: 21),
+              style: TextStyle(fontSize: 21),
               decoration: InputDecoration(
                 labelText: t(
                   'Your name (optional)',
@@ -525,7 +525,7 @@ class _HealthCard extends StatelessWidget {
             const SizedBox(height: 16),
             Text(
               t('Blood type', 'රුධිර වර්ගය', 'இரத்த வகை'),
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 10),
             Wrap(
@@ -534,7 +534,7 @@ class _HealthCard extends StatelessWidget {
               children: [
                 for (final bt in bloodTypes)
                   ChoiceChip(
-                    label: Text(bt, style: const TextStyle(fontSize: 18)),
+                    label: Text(bt, style: TextStyle(fontSize: 18)),
                     selected: selectedBlood == bt,
                     onSelected: (sel) =>
                         setSheet(() => selectedBlood = sel ? bt : ''),
@@ -544,7 +544,7 @@ class _HealthCard extends StatelessWidget {
             const SizedBox(height: 16),
             TextField(
               controller: allergiesCtrl,
-              style: const TextStyle(fontSize: 21),
+              style: TextStyle(fontSize: 21),
               decoration: InputDecoration(
                 labelText: t(
                   'Allergies (e.g. Penicillin, none)',
@@ -556,7 +556,7 @@ class _HealthCard extends StatelessWidget {
             const SizedBox(height: 16),
             TextField(
               controller: conditionsCtrl,
-              style: const TextStyle(fontSize: 21),
+              style: TextStyle(fontSize: 21),
               decoration: InputDecoration(
                 labelText: t(
                   'Medical conditions (e.g. Diabetes)',
@@ -602,11 +602,11 @@ class _InfoLine extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 6),
       child: Text.rich(
         TextSpan(
-          style: const TextStyle(fontSize: 19, color: kText),
+          style: TextStyle(fontSize: 19, color: kText),
           children: [
             TextSpan(
               text: '$label: ',
-              style: const TextStyle(fontWeight: FontWeight.w700),
+              style: TextStyle(fontWeight: FontWeight.w700),
             ),
             TextSpan(text: value),
           ],

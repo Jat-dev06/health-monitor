@@ -45,14 +45,14 @@ class _AppointmentsPageState extends State<AppointmentsPage> {
               padding: const EdgeInsets.symmetric(vertical: 24),
               child: Column(
                 children: [
-                  const EmptyStateIcon(
+                  EmptyStateIcon(
                     icon: Icons.event_note_rounded,
                     color: kAubergine,
                   ),
                   const SizedBox(height: 20),
                   Text(
                     t('No appointments yet', 'තවම හමුවීම් නැත', 'இன்னும் சந்திப்புகள் இல்லை'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 26,
                       fontWeight: FontWeight.w700,
                     ),
@@ -65,7 +65,7 @@ class _AppointmentsPageState extends State<AppointmentsPage> {
                       'மருத்துவர் சந்திப்புகளை இங்கே\nசேர்க்கவும் - மறந்துவிடாதீர்கள்.',
                     ),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 20, color: kTextDim),
+                    style: TextStyle(fontSize: 20, color: kTextDim),
                   ),
                 ],
               ),
@@ -83,17 +83,17 @@ class _AppointmentsPageState extends State<AppointmentsPage> {
                 width: double.infinity,
                 child: OutlinedButton.icon(
                   onPressed: () => _shareUpcoming(upcoming),
-                  icon: const Icon(Icons.share, size: 26, color: kAubergine),
+                  icon: Icon(Icons.share, size: 26, color: kAubergine),
                   label: Text(
                     t('Send visits to family', 'හමුවීම් පවුලට යවන්න', 'சந்திப்புகளை குடும்பத்திற்கு அனுப்பு'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w700,
                       color: kAubergine,
                     ),
                   ),
                   style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: kAubergine, width: 1.5),
+                    side: BorderSide(color: kAubergine, width: 1.5),
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
                 ),
@@ -119,7 +119,7 @@ class _AppointmentsPageState extends State<AppointmentsPage> {
             width: double.infinity,
             child: FilledButton.icon(
               onPressed: () => _showEditSheet(context),
-              icon: const Icon(Icons.add, size: 32),
+              icon: Icon(Icons.add, size: 32),
               label: Text(
                 t('Add an appointment', 'හමුවීමක් එකතු කරන්න', 'சந்திப்பு சேர்'),
               ),
@@ -147,11 +147,11 @@ class _AppointmentsPageState extends State<AppointmentsPage> {
       builder: (ctx) => AlertDialog(
         title: Text(
           appt.doctor,
-          style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w700),
+          style: TextStyle(fontSize: 25, fontWeight: FontWeight.w700),
         ),
         content: Text(
           '${appt.place.isEmpty ? '' : '${appt.place}\n'}${DateFormat('EEE, MMM d').format(appt.at)} - ${DateFormat('h:mm a').format(appt.at)}${appt.note.isEmpty ? '' : '\n\n${appt.note}'}',
-          style: const TextStyle(fontSize: 21),
+          style: TextStyle(fontSize: 21),
         ),
         actions: [
           TextButton(
@@ -171,7 +171,7 @@ class _AppointmentsPageState extends State<AppointmentsPage> {
             },
             child: Text(
               t('Delete', 'මකන්න', 'நீக்கு'),
-              style: const TextStyle(fontSize: 21, color: kEmergency),
+              style: TextStyle(fontSize: 21, color: kEmergency),
             ),
           ),
           if (!isPast)
@@ -182,7 +182,7 @@ class _AppointmentsPageState extends State<AppointmentsPage> {
               },
               child: Text(
                 t('Edit', 'වෙනස් කරන්න', 'திருத்து'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 21,
                   fontWeight: FontWeight.w700,
                   color: kAubergine,
@@ -193,7 +193,7 @@ class _AppointmentsPageState extends State<AppointmentsPage> {
             onPressed: () => Navigator.pop(ctx),
             child: Text(
               t('OK', 'හරි', 'சரி'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 21,
                 fontWeight: FontWeight.w700,
                 color: kTextDim,
@@ -225,7 +225,7 @@ class _AppointmentsPageState extends State<AppointmentsPage> {
                 existing == null
                     ? t('Doctor visit', 'වෛද්‍ය හමුවීම', 'மருத்துவர் சந்திப்பு')
                     : t('Edit visit', 'හමුවීම වෙනස් කරන්න', 'சந்திப்பை திருத்து'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.w700,
                 ),
@@ -233,7 +233,7 @@ class _AppointmentsPageState extends State<AppointmentsPage> {
               const SizedBox(height: 20),
               TextField(
                 controller: doctorCtrl,
-                style: const TextStyle(fontSize: 22),
+                style: TextStyle(fontSize: 22),
                 decoration: InputDecoration(
                   labelText: t('Doctor name', 'වෛද්‍යවරයාගේ නම', 'மருத்துவர் பெயர்'),
                 ),
@@ -241,7 +241,7 @@ class _AppointmentsPageState extends State<AppointmentsPage> {
               const SizedBox(height: 16),
               TextField(
                 controller: placeCtrl,
-                style: const TextStyle(fontSize: 22),
+                style: TextStyle(fontSize: 22),
                 decoration: InputDecoration(
                   labelText: t('Where? (clinic, hospital)', 'කොහෙද? (සායනය, රෝහල)', 'எங்கே? (கிளினிக், மருத்துவமனை)'),
                 ),
@@ -264,10 +264,10 @@ class _AppointmentsPageState extends State<AppointmentsPage> {
                         );
                         if (d != null) setSheet(() => pickedDate = d);
                       },
-                      icon: const Icon(Icons.calendar_month, size: 28),
+                      icon: Icon(Icons.calendar_month, size: 28),
                       label: Text(
                         DateFormat('EEE, MMM d').format(pickedDate),
-                        style: const TextStyle(fontSize: 19),
+                        style: TextStyle(fontSize: 19),
                       ),
                     ),
                   ),
@@ -281,10 +281,10 @@ class _AppointmentsPageState extends State<AppointmentsPage> {
                         );
                         if (tm != null) setSheet(() => pickedTime = tm);
                       },
-                      icon: const Icon(Icons.schedule, size: 28),
+                      icon: Icon(Icons.schedule, size: 28),
                       label: Text(
                         pickedTime.format(ctx),
-                        style: const TextStyle(fontSize: 19),
+                        style: TextStyle(fontSize: 19),
                       ),
                     ),
                   ),
@@ -293,7 +293,7 @@ class _AppointmentsPageState extends State<AppointmentsPage> {
               const SizedBox(height: 16),
               TextField(
                 controller: noteCtrl,
-                style: const TextStyle(fontSize: 22),
+                style: TextStyle(fontSize: 22),
                 decoration: InputDecoration(
                   labelText: t('What to bring? (optional)', 'ගෙන යන්න? (අවශ්‍ය නම්)', 'எடுத்துச் செல்ல? (விருப்பம்)'),
                 ),
@@ -365,7 +365,7 @@ class _AppointmentsPageState extends State<AppointmentsPage> {
                     },
                     child: Text(
                       t('Delete this visit', 'මෙම හමුවීම මකන්න', 'இந்த சந்திப்பை நீக்கு'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 20,
                         color: kEmergency,
                       ),
@@ -476,7 +476,7 @@ class _ApptCard extends StatelessWidget {
                             ),
                             child: Text(
                               countdown,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,
                                 color: kAubergine,
@@ -496,7 +496,7 @@ class _ApptCard extends StatelessWidget {
                       if (appt.place.isNotEmpty)
                         Text(
                           appt.place,
-                          style: const TextStyle(fontSize: 19, color: kTextDim),
+                          style: TextStyle(fontSize: 19, color: kTextDim),
                         ),
                       Text(
                         DateFormat('h:mm a').format(appt.at),
@@ -507,7 +507,7 @@ class _ApptCard extends StatelessWidget {
                           padding: const EdgeInsets.only(top: 6),
                           child: Text(
                             appt.note,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 18,
                               color: kTextDim,
                               fontStyle: FontStyle.italic,
@@ -517,7 +517,7 @@ class _ApptCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right, size: 28, color: kTextDim),
+                Icon(Icons.chevron_right, size: 28, color: kTextDim),
               ],
             ),
           ),
