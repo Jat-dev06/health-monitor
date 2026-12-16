@@ -778,9 +778,13 @@ class _TodayBento extends StatelessWidget {
           const SizedBox(height: 12),
         ],
 
-        // --- Quick vitals ---
-        if (store.vitals.isNotEmpty) ...[
-          _QuickVitals(store: store, onTap: onOpenVitals),
+        // --- Quick vitals + supply grid ---
+        if (store.meds.isNotEmpty || store.vitals.isNotEmpty) ...[
+          _QuickVitals(
+            store: store,
+            onTap: onOpenVitals,
+            onOpenMeds: onOpenMeds,
+          ),
           const SizedBox(height: 12),
         ],
 
@@ -865,14 +869,10 @@ class _TodayHeader extends StatelessWidget {
             width: 46,
             height: 46,
             decoration: BoxDecoration(
-              color: kPrimary,
+              color: tintOf(kPrimary),
               borderRadius: BorderRadius.circular(14),
             ),
-            child: Icon(
-              Icons.health_and_safety_rounded,
-              color: kOnAccent,
-              size: 26,
-            ),
+            child: Icon(Icons.eco_rounded, color: kPrimary, size: 26),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -903,8 +903,9 @@ class _TodayHeader extends StatelessWidget {
             },
             tooltip: t('Dark mode', 'අඳුරු පෙනුම', 'இருள் பார்வை'),
             style: IconButton.styleFrom(
+              backgroundColor: tintOf(kPrimary),
               foregroundColor: kPrimary,
-              side: BorderSide(color: kBorder, width: 1.5),
+              side: BorderSide.none,
             ),
             icon: Icon(
               ThemeKit.instance.resolvedDark
@@ -1073,77 +1074,197 @@ class _NextDoseHero extends StatelessWidget {
   }
 }
 
-// Latest BP + sugar + pulse mini tiles.
+// Latest vitals + supply as a 2x2 bento grid with status dots.
 class _QuickVitals extends StatelessWidget {
   final Store store;
   final VoidCallback onTap;
+  final VoidCallback onOpenMeds;
 
-  const _QuickVitals({required this.store, required this.onTap});
-
-  (String, String, String)? _latest(String type) {
-    final v = store.vitals.where((x) => x.type == type).firstOrNull;
-    if (v == null) return null;
-    final value = type == 'bp' ? '${v.value1}/${v.value2}' : '${v.value1}';
-    return (value, formatWhen(v.at), type);
-  }
+  const _QuickVitals({
+    required this.store,
+    required this.onTap,
+    required this.onOpenMeds,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final items = [
-      _latest('bp'),
-      _latest('sugar'),
-      _latest('pulse'),
-    ].whereType<(String, String, String)>().toList();
-    if (items.isEmpty) return const SizedBox.shrink();
-    return Row(
-      children: [
-        for (var i = 0; i < items.length; i++)
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(right: i == items.length - 1 ? 0 : 8),
-              child: ContentCard(
-                padding: const EdgeInsets.all(14),
-                child: InkWell(
-                  onTap: onTap,
-                  borderRadius: BorderRadius.circular(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        items[i].$3 == 'bp'
-                            ? t('BP', 'රුධිර පීඩනය', 'இரத்த அழுத்தம்')
-                            : items[i].$3 == 'sugar'
-                            ? t('Sugar', 'සීනි', 'சர்க்கரை')
-                            : t('Heart', 'හෘදය', 'இதயம்'),
+    Widget tile({
+      required IconData icon,
+      required String label,
+      required String value,
+      String? unit,
+      required String status,
+      required Color statusColor,
+      required VoidCallback press,
+    }) {
+      return ContentCard(
+        padding: const EdgeInsets.all(14),
+        child: InkWell(
+          onTap: press,
+          borderRadius: BorderRadius.circular(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(icon, size: 19, color: kTextDim),
+                  const SizedBox(width: 7),
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: kTextDim,
+                        letterSpacing: 0.4,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: value,
+                      style: TextStyle(
+                        fontSize: 25,
+                        fontWeight: FontWeight.w800,
+                        color: kText,
+                      ),
+                    ),
+                    if (unit != null)
+                      TextSpan(
+                        text: ' $unit',
                         style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
                           color: kTextDim,
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        items[i].$1,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                          color: kText,
-                        ),
-                      ),
-                      Text(
-                        items[i].$2,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 13, color: kTextDim),
-                      ),
-                    ],
-                  ),
+                  ],
                 ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 5),
+              Row(
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: statusColor,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      status,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: statusColor,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    (String, Color, String) vitalStatus(String type) {
+      final v = store.vitals.where((x) => x.type == type).firstOrNull;
+      if (v == null) {
+        return (
+          t('Tap to add', 'එක්කරන්න', 'சேர்க்கவும்'),
+          kTextDim,
+          '—',
+        );
+      }
+      final a = assessVital(v);
+      return (a.label, a.color, type == 'bp' ? '${v.value1}/${v.value2}' : '${v.value1}');
+    }
+
+    final heart = vitalStatus('pulse');
+    final bp = vitalStatus('bp');
+    final sugar = vitalStatus('sugar');
+    final lowCount = store.meds
+        .where((m) => m.pillsLeft != null && m.pillsLeft! <= 5)
+        .length;
+    final supplyStatus = lowCount == 0
+        ? (
+            t('Well stocked', 'ප්‍රමාණවත්', 'போதுமான அளவு'),
+            kPrimary,
+          )
+        : (
+            t('$lowCount running low', '$lowCount අඩුවෙමින්', '$lowCount குறைந்துவருகின்றன'),
+            kWarning,
+          );
+
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: tile(
+                icon: Icons.favorite_outline_rounded,
+                label: t('HEART', 'හෘදය', 'இதயம்'),
+                value: heart.$3,
+                unit: heart.$3 == '—' ? null : 'bpm',
+                status: heart.$1,
+                statusColor: heart.$2,
+                press: onTap,
               ),
             ),
-          ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: tile(
+                icon: Icons.water_drop_outlined,
+                label: t('BLOOD PRESSURE', 'රුධිර පීඩනය', 'இரத்த அழுத்தம்'),
+                value: bp.$3,
+                status: bp.$1,
+                statusColor: bp.$2,
+                press: onTap,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: tile(
+                icon: Icons.medication_outlined,
+                label: t('MEDICINES', 'ඖෂධ', 'மருந்துகள்'),
+                value: '${store.meds.length}',
+                status: supplyStatus.$1,
+                statusColor: supplyStatus.$2,
+                press: onOpenMeds,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: tile(
+                icon: Icons.science_outlined,
+                label: t('SUGAR', 'සීනි', 'சர்க்கரை'),
+                value: sugar.$3,
+                status: sugar.$1,
+                statusColor: sugar.$2,
+                press: onTap,
+              ),
+            ),
+          ],
+        ),
       ],
     );
   }
@@ -1173,11 +1294,11 @@ class _AppointmentStrip extends StatelessWidget {
               width: 56,
               height: 56,
               decoration: BoxDecoration(
-                color: tintOf(kAubergine),
+                color: tintOf(kEmergency),
                 borderRadius: BorderRadius.circular(14),
               ),
               child: nextAppt == null
-                  ? Icon(Icons.event_note_rounded, color: kAubergine, size: 26)
+                  ? Icon(Icons.event_note_rounded, color: kEmergency, size: 26)
                   : Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -1186,7 +1307,7 @@ class _AppointmentStrip extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w800,
-                            color: kAubergine,
+                            color: kEmergency,
                           ),
                         ),
                         Text(
@@ -1194,7 +1315,7 @@ class _AppointmentStrip extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.w800,
-                            color: kAubergine,
+                            color: kEmergency,
                             height: 1.1,
                           ),
                         ),
