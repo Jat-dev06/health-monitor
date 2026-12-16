@@ -44,7 +44,7 @@ class HealthMonitorApp extends StatelessWidget {
         return MaterialApp(
           key: ValueKey(
             '${Languages.instance.code}-${Store.instance.fontFamily}-'
-            '${ThemeKit.instance.dark}',
+            '${ThemeKit.instance.resolvedDark}',
           ),
           title: 'My Health',
           debugShowCheckedModeBanner: false,
@@ -899,7 +899,7 @@ class _TodayHeader extends StatelessWidget {
             onPressed: () {
               tapFeedback();
               ThemeKit.instance.toggle();
-              Store.instance.saveDark();
+              Store.instance.saveThemeMode();
             },
             tooltip: t('Dark mode', 'අඳුරු පෙනුම', 'இருள் பார்வை'),
             style: IconButton.styleFrom(
@@ -907,7 +907,7 @@ class _TodayHeader extends StatelessWidget {
               side: BorderSide(color: kBorder, width: 1.5),
             ),
             icon: Icon(
-              ThemeKit.instance.dark
+              ThemeKit.instance.resolvedDark
                   ? Icons.light_mode_rounded
                   : Icons.dark_mode_rounded,
               size: 26,

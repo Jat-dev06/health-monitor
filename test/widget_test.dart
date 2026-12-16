@@ -56,7 +56,7 @@ void main() {
     final before = kBg;
     await tester.tap(find.byIcon(Icons.dark_mode_rounded));
     await tester.pumpAndSettle();
-    expect(ThemeKit.instance.dark, true);
+    expect(ThemeKit.instance.resolvedDark, true);
     expect(kBg, isNot(before));
     expect(find.byIcon(Icons.light_mode_rounded), findsOneWidget);
   });

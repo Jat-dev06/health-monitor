@@ -10,48 +10,65 @@ import 'tts.dart';
 // Minimum text 17px, minimum touch target 56px, high contrast.
 
 /// Light/dark mode. Palette below is theme-aware; screens rebuild via notifier.
+/// mode: 'system' (follow the phone), 'light', or 'dark'.
 class ThemeKit extends ChangeNotifier {
-  ThemeKit._();
+  ThemeKit._() {
+    // Re-evaluate when the OS switches between day & night appearance.
+    WidgetsBinding.instance.platformDispatcher.onPlatformBrightnessChanged = () {
+      if (mode == 'system') notifyListeners();
+    };
+  }
   static final ThemeKit instance = ThemeKit._();
-  bool dark = false;
-  void set(bool d) {
-    if (dark == d) return;
-    dark = d;
+
+  String mode = 'system';
+
+  void setMode(String m) {
+    if (mode == m) return;
+    mode = m;
     notifyListeners();
   }
 
-  void toggle() => set(!dark);
+  /// Explicit override used by the quick header button.
+  void setDark(bool d) => setMode(d ? 'dark' : 'light');
+
+  bool get resolvedDark =>
+      mode == 'dark' ||
+      (mode == 'system' &&
+          WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+              Brightness.dark);
+
+  void toggle() => setMode(resolvedDark ? 'light' : 'dark');
 }
 
 // Brand colors — theme-aware getters (AAA contrast in both themes).
 Color get kPrimary =>
-    ThemeKit.instance.dark ? const Color(0xFF7CEFD9) : const Color(0xFF335C41); // sage / glowing teal
+    ThemeKit.instance.resolvedDark ? const Color(0xFF7CEFD9) : const Color(0xFF335C41); // sage / glowing teal
 Color get kInfo =>
-    ThemeKit.instance.dark ? const Color(0xFF7DD8E8) : const Color(0xFF1F5F58); // deep teal-navy
+    ThemeKit.instance.resolvedDark ? const Color(0xFF7DD8E8) : const Color(0xFF1F5F58); // deep teal-navy
 Color get kEmergency =>
-    ThemeKit.instance.dark ? const Color(0xFFFFC94D) : const Color(0xFF93371F); // terracotta / glowing amber
+    ThemeKit.instance.resolvedDark ? const Color(0xFFFFC94D) : const Color(0xFF93371F); // terracotta / glowing amber
 Color get kWarning =>
-    ThemeKit.instance.dark ? const Color(0xFFFFC94D) : const Color(0xFF6E530F); // amber
+    ThemeKit.instance.resolvedDark ? const Color(0xFFFFC94D) : const Color(0xFF6E530F); // amber
 Color get kAubergine =>
-    ThemeKit.instance.dark ? const Color(0xFFE2B8CC) : const Color(0xFF6B3A4E); // plum
+    ThemeKit.instance.resolvedDark ? const Color(0xFFE2B8CC) : const Color(0xFF6B3A4E); // plum
 Color get kCharcoal =>
-    ThemeKit.instance.dark ? const Color(0xFF2A3230) : const Color(0xFF232931);
+    ThemeKit.instance.resolvedDark ? const Color(0xFF2A3230) : const Color(0xFF232931);
 
 /// Foreground color to use on top of a filled accent (button text etc.).
 Color get kOnAccent =>
-    ThemeKit.instance.dark ? const Color(0xFF0E1412) : Colors.white;
+    ThemeKit.instance.resolvedDark ? const Color(0xFF0E1412) : Colors.white;
 
 // Neutrals (warm paper-white day / deep obsidian-charcoal night)
 Color get kBg =>
-    ThemeKit.instance.dark ? const Color(0xFF141917) : const Color(0xFFF6F3EC);
+    ThemeKit.instance.resolvedDark ? const Color(0xFF141917) : const Color(0xFFF6F3EC);
 Color get kCard =>
-    ThemeKit.instance.dark ? const Color(0xFF222B26) : Colors.white;
+    ThemeKit.instance.resolvedDark ? const Color(0xFF222B26) : Colors.white;
 Color get kBorder =>
-    ThemeKit.instance.dark ? const Color(0x2EF5F3EC) : const Color(0xFFE4E2DC);
+    ThemeKit.instance.resolvedDark ? const Color(0x2EF5F3EC) : const Color(0xFFE4E2DC);
 Color get kText =>
-    ThemeKit.instance.dark ? const Color(0xFFF5F3EC) : const Color(0xFF1C2320);
+    ThemeKit.instance.resolvedDark ? const Color(0xFFF5F3EC) : const Color(0xFF1C2320);
 Color get kTextDim =>
-    ThemeKit.instance.dark ? const Color(0xFFC7CFC6) : const Color(0xFF49544D);
+    ThemeKit.instance.resolvedDark ? const Color(0xFFC7CFC6) : const Color(0xFF49544D);
 
 // Tints (icon tiles, selected states)
 Color tintOf(Color color) => Color.alphaBlend(color.withAlpha(24), kCard);
@@ -404,7 +421,7 @@ class ContentCard extends StatelessWidget {
         border: Border.all(color: borderColor ?? kBorder, width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: ThemeKit.instance.dark
+            color: ThemeKit.instance.resolvedDark
                 ? const Color(0x66000000)
                 : const Color(0x141C2320),
             blurRadius: 18,

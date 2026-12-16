@@ -148,7 +148,9 @@ class Store {
     conditions = sp.getString('conditions') ?? '';
     lang = sp.getString('lang') ?? 'en';
     paused = sp.getBool('paused') ?? false;
-    ThemeKit.instance.dark = sp.getBool('dark') ?? false;
+    ThemeKit.instance.mode =
+        sp.getString('themeMode') ??
+        ((sp.getBool('dark') ?? false) ? 'dark' : 'system');
     fontFamily = sp.getString('fontFamily') ?? 'sans';
     final rawHours = sp.getString('slotHours');
     if (rawHours != null) {
@@ -298,10 +300,10 @@ class Store {
     await sp.setBool('paused', paused);
   }
 
-  /// Dark mode.
-  Future<void> saveDark() async {
+  /// Theme mode: 'system' | 'light' | 'dark'.
+  Future<void> saveThemeMode() async {
     final sp = await SharedPreferences.getInstance();
-    await sp.setBool('dark', ThemeKit.instance.dark);
+    await sp.setString('themeMode', ThemeKit.instance.mode);
   }
 
   /// Typeface choice: 'sans' | 'legible' | 'serif'.

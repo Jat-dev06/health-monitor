@@ -72,23 +72,23 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           const SizedBox(height: 16),
 
-          // --- Appearance: dark mode ---
+          // --- Appearance: dark mode (auto / light / dark) ---
           ContentCard(
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(
-                  ThemeKit.instance.dark
-                      ? Icons.dark_mode_rounded
-                      : Icons.light_mode_rounded,
-                  color: kPrimary,
-                  size: 34,
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
+                Row(
+                  children: [
+                    Icon(
+                      ThemeKit.instance.resolvedDark
+                          ? Icons.dark_mode_rounded
+                          : Icons.light_mode_rounded,
+                      color: kPrimary,
+                      size: 34,
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Text(
                         t('Dark mode', 'අඳුරු පෙනුම', 'இருள் பார்வை'),
                         style: TextStyle(
                           fontSize: 20,
@@ -96,25 +96,76 @@ class _SettingsPageState extends State<SettingsPage> {
                           color: kText,
                         ),
                       ),
-                      Text(
-                        t(
-                          'Easier on the eyes at night.',
-                          'රාත්‍රියේදී ඇස්වලට සැහැල්ලුයි.',
-                          'இரவில் கண்களுக்கு இதமானது.',
-                        ),
-                        style: TextStyle(fontSize: 16, color: kTextDim),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  t(
+                    'Follow the phone, or pick one.',
+                    'දුරකථනය අනුව, නැතිනම් එකක් තෝරන්න.',
+                    'தொலைபேசியைப் பின்பற்றவும், அல்லது ஒன்றைத் தேர்வுசெய்யவும்.',
+                  ),
+                  style: TextStyle(fontSize: 16, color: kTextDim),
+                ),
+                const SizedBox(height: 12),
+                SegmentedButton<String>(
+                  segments: [
+                    ButtonSegment(
+                      value: 'system',
+                      icon: Icon(Icons.brightness_auto_rounded, size: 26),
+                      label: Text(
+                        t('Auto', 'ස්වයං', 'தானாக'),
+                        style: TextStyle(fontSize: 17),
                       ),
-                    ],
+                    ),
+                    ButtonSegment(
+                      value: 'light',
+                      icon: Icon(Icons.light_mode_rounded, size: 26),
+                      label: Text(
+                        t('Light', 'දිවයි', 'பகல்'),
+                        style: TextStyle(fontSize: 17),
+                      ),
+                    ),
+                    ButtonSegment(
+                      value: 'dark',
+                      icon: Icon(Icons.dark_mode_rounded, size: 26),
+                      label: Text(
+                        t('Dark', 'රාත්‍රි', 'இரவு'),
+                        style: TextStyle(fontSize: 17),
+                      ),
+                    ),
+                  ],
+                  selected: {ThemeKit.instance.mode},
+                  onSelectionChanged: (sel) {
+                    tapFeedback();
+                    setState(() => ThemeKit.instance.setMode(sel.first));
+                    Store.instance.saveThemeMode();
+                  },
+                  style: ButtonStyle(
+                    visualDensity: VisualDensity.comfortable,
+                    side: WidgetStatePropertyAll(BorderSide(color: kBorder)),
+                    backgroundColor: WidgetStateProperty.resolveWith((states) =>
+                        states.contains(WidgetState.selected)
+                            ? kPrimary
+                            : Colors.transparent),
+                    foregroundColor: WidgetStateProperty.resolveWith((states) =>
+                        states.contains(WidgetState.selected)
+                            ? kOnAccent
+                            : kTextDim),
                   ),
                 ),
-                Switch(
-                  value: ThemeKit.instance.dark,
-                  onChanged: (v) {
-                    tapFeedback();
-                    setState(() => ThemeKit.instance.set(v));
-                    Store.instance.saveDark();
-                  },
-                ),
+                if (ThemeKit.instance.mode == 'system') ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    t(
+                      "Auto: follows your phone's day & night setting.",
+                      'ස්වයං: ඔබේ දුරකථනයේ දින සහ රාත්‍රි සැකසුම අනුව.',
+                      'தானாக: உங்கள் தொலைபேசியின் பகல்-இரவு அமைப்பைப் பின்பற்றுகிறது.',
+                    ),
+                    style: TextStyle(fontSize: 15, color: kTextDim),
+                  ),
+                ],
               ],
             ),
           ),
