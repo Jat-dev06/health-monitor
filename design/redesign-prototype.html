@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-scale="1" data-font="sans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Health — Senior Wellness Redesign</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Atkinson+Hyperlegible:wght@400;700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --fs: 16px;
+    --radius: 1.25rem;
+  }
+  html[data-scale="1"]{ --fs: 16px; }
+  html[data-scale="2"]{ --fs: 18px; }
+  html[data-scale="3"]{ --fs: 20px; }
+  html[data-scale="4"]{ --fs: 22.5px; }
+
+  html[data-font="sans"]     { --font-body:'Plus Jakarta Sans', system-ui, sans-serif; --font-head:'Plus Jakarta Sans', sans-serif; }
+  html[data-font="legible"]  { --font-body:'Atkinson Hyperlegible', sans-serif; --font-head:'Atkinson Hyperlegible', sans-serif; }
+  html[data-font="serif"]    { --font-body:'Lora', Georgia, serif; --font-head:'Lora', serif; }
+
+  /* ---------- Light theme (warm off-white / sage / terracotta) ---------- */
+  html[data-theme="light"]{
+    --bg:#F6F3EC;          /* warm off-white page */
+    --bg-grad-a:#EDE9DE;   --bg-grad-b:#F6F3EC;
+    --card:rgba(255,255,255,.78);
+    --card-solid:#FFFFFF;
+    --card-border:rgba(28,35,32,.10);
+    --text:#1C2320;        /* deep charcoal-green, ~13:1 on bg */
+    --muted:#49544D;       /* ~7.4:1 on bg — AAA */
+    --accent:#335C41;      /* deep sage — 7.6:1 on bg */
+    --accent-soft:rgba(51,92,65,.12);
+    --warm:#93371F;        /* deep terracotta — 7.6:1 on bg */
+    --warm-soft:rgba(147,55,31,.10);
+    --ring:rgba(51,92,65,.35);
+    --shadow:0 10px 30px rgba(28,35,32,.08);
+    --nav-bg:rgba(250,248,242,.85);
+    --track:rgba(28,35,32,.08);
+  }
+  /* ---------- Dark theme (obsidian, glowing teal/amber) ---------- */
+  html[data-theme="light"]{
+    --bg:#141917;          /* deep obsidian-charcoal (never #000) */
+    --bg-grad-a:#0F1412;   --bg-grad-b:#181F1B;
+    --card:rgba(38,47,42,.72);
+    --card-solid:#222B26;
+    --card-border:rgba(245,243,236,.10);
+    --text:#F5F3EC;        /* soft off-white — 13:1+ on bg */
+    --muted:#C7CFC6;       /* ~9:1 on bg — AAA */
+    --accent:#7CEFD9;      /* glowing teal — 11:1 on bg */
+    --accent-soft:rgba(124,239,217,.12);
+    --warm:#FFC94D;        /* glowing amber — 10:1 on bg */
+    --warm-soft:rgba(255,201,77,.12);
+    --ring:rgba(124,239,217,.4);
+    --shadow:0 10px 30px rgba(0,0,0,.45);
+    --nav-bg:rgba(20,25,23,.88);
+    --track:rgba(245,243,236,.12);
+  }
+
+  body{
+    font-family:var(--font-body);
+    font-size:var(--fs);
+    background:
+      radial-gradient(1200px 600px at 85% -10%, var(--accent-soft), transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, var(--warm-soft), transparent 55%),
+      linear-gradient(160deg, var(--bg-grad-a), var(--bg-grad-b));
+    color:var(--text);
+  }
+  .head{ font-family:var(--font-head); letter-spacing:-.02em; }
+  .card{
+    background:var(--card);
+    border:1px solid var(--card-border);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);
+  }
+  .tap{ transition:transform .15s ease, box-shadow .2s ease, background .2s ease; }
+  .tap:active{ transform:scale(.96); }
+  .tap:hover{ box-shadow:0 14px 34px rgba(28,35,32,.14); }
+
+  /* touch targets */
+  .touch{ min-width:48px; min-height:48px; }
+
+  /* segmented pill */
+  .seg{ background:var(--track); border-radius:999px; padding:.25rem; display:flex; flex-wrap:wrap; gap:.25rem; }
+  .seg button{
+    border-radius:999px; padding:.55rem 1rem; font-weight:600; color:var(--muted);
+    background:transparent; transition:all .2s ease; min-height:48px;
+  }
+  .seg button[aria-pressed="true"]{
+    background:var(--card-solid); color:var(--text); box-shadow:0 2px 10px rgba(28,35,32,.15);
+  }
+  html[data-theme="light"] .seg button[aria-pressed="true"]{ background:var(--accent); color:#0E1412; }
+
+  /* switch */
+  .switch{ position:relative; width:3.4rem; height:1.9rem; border-radius:999px; background:var(--track); transition:background .25s ease; flex:none; }
+  .switch::after{
+    content:""; position:absolute; top:.2rem; left:.2rem; width:1.5rem; height:1.5rem; border-radius:50%;
+    background:#fff; box-shadow:0 2px 6px rgba(0,0,0,.3); transition:transform .25s cubic-bezier(.6,1.6,.4,1);
+  }
+  .switch[aria-checked="true"]{ background:var(--accent); }
+  .switch[aria-checked="true"]::after{ transform:translateX(1.5rem); }
+
+  .tabbtn{ color:var(--muted); transition:color .2s ease, transform .15s ease; }
+  .tabbtn[aria-selected="true"]{ color:var(--accent); }
+  .tabbtn:active{ transform:scale(.92); }
+  .tabbtn .dot{ transition:transform .25s cubic-bezier(.6,1.6,.4,1), opacity .2s; transform:scale(0); opacity:0; }
+  .tabbtn[aria-selected="true"] .dot{ transform:scale(1); opacity:1; }
+
+  .screen{ display:none; animation:pop .3s ease; }
+  .screen.active{ display:block; }
+  @keyframes pop{ from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;} }
+
+  .ring-bg{ stroke:var(--track); }
+  .ring-fg{ stroke:var(--accent); transition:stroke-dashoffset .8s cubic-bezier(.4,1.4,.4,1); }
+
+  .chip{ border-radius:999px; padding:.3rem .75rem; font-size:.8em; font-weight:700; }
+
+  input[type="range"]{ accent-color:var(--accent); }
+</style>
+</head>
+<body class="min-h-screen flex items-start justify-center py-6 px-3">
+
+<!-- ============ PHONE FRAME ============ -->
+<div class="w-full max-w-[420px]">
+
+  <!-- App header (sticky glass) -->
+  <div class="card sticky top-2 z-20 px-5 py-4 flex items-center gap-3 mb-3">
+    <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl" style="background:var(--accent-soft); color:var(--accent)">🌿</div>
+    <div class="flex-1 min-w-0">
+      <p class="text-[.8em] font-semibold" style="color:var(--muted)" id="dateLine">Wednesday, Dec 17</p>
+      <h1 class="head text-[1.35em] font-extrabold leading-tight truncate">Good morning, Mei&nbsp;Ling</h1>
+    </div>
+    <!-- Theme toggle -->
+    <button id="themeBtn" class="tap touch rounded-2xl flex items-center justify-center text-[1.3em]"
+            style="background:var(--accent-soft); color:var(--accent)" title="Toggle dark mode" aria-label="Toggle dark mode">
+      <span id="themeIcon">🌙</span>
+    </button>
+  </div>
+
+  <!-- ================= TODAY ================= -->
+  <main class="pb-32">
+  <section id="screen-today" class="screen active space-y-3">
+
+    <!-- Next dose hero -->
+    <div class="card tap p-5 relative overflow-hidden cursor-pointer" onclick="go('meds')">
+      <div class="absolute -right-10 -top-10 w-40 h-40 rounded-full" style="background:var(--accent-soft)"></div>
+      <div class="relative flex items-center gap-5">
+        <svg width="86" height="86" viewBox="0 0 86 86" class="flex-none" role="img" aria-label="2 of 4 doses taken">
+          <circle cx="43" cy="43" r="36" fill="none" stroke-width="9" class="ring-bg"/>
+          <circle id="ring" cx="43" cy="43" r="36" fill="none" stroke-width="9" stroke-linecap="round" class="ring-fg"
+                  stroke-dasharray="226" stroke-dashoffset="113" transform="rotate(-90 43 43)"/>
+          <text x="43" y="40" text-anchor="middle" font-size="19" font-weight="800" fill="var(--text)" font-family="inherit">2/4</text>
+          <text x="43" y="58" text-anchor="middle" font-size="10" font-weight="600" fill="var(--muted)">doses</text>
+        </svg>
+        <div class="min-w-0">
+          <span class="chip inline-block mb-2" style="background:var(--accent-soft); color:var(--accent)">NEXT DOSE</span>
+          <p class="head font-extrabold text-[1.15em] leading-snug">Evening · 6:00 PM</p>
+          <p class="text-[.95em]" style="color:var(--muted)">Metformin &amp; Lisinopril</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bento row: vitals -->
+    <div class="grid grid-cols-2 gap-3">
+      <div class="card tap p-4 cursor-pointer" onclick="go('vitals')">
+        <div class="flex items-center gap-2 mb-2">
+          <span class="text-[1.2em]">❤️</span>
+          <span class="text-[.82em] font-bold" style="color:var(--muted)">HEART</span>
+        </div>
+        <p class="head text-[1.7em] font-extrabold leading-none">72 <span class="text-[.5em] font-semibold" style="color:var(--muted)">bpm</span></p>
+        <p class="text-[.8em] mt-1" style="color:var(--accent)">● In range</p>
+      </div>
+      <div class="card tap p-4 cursor-pointer" onclick="go('vitals')">
+        <div class="flex items-center gap-2 mb-2">
+          <span class="text-[1.2em]">🩸</span>
+          <span class="text-[.82em] font-bold" style="color:var(--muted)">BLOOD&nbsp;PRESSURE</span>
+        </div>
+        <p class="head text-[1.7em] font-extrabold leading-none">124/80</p>
+        <p class="text-[.8em] mt-1" style="color:var(--warm)">▲ Slightly high</p>
+      </div>
+      <div class="card tap p-4 cursor-pointer" onclick="go('vitals')">
+        <div class="flex items-center gap-2 mb-2">
+          <span class="text-[1.2em]">🍭</span>
+          <span class="text-[.82em] font-bold" style="color:var(--muted)">SUGAR</span>
+        </div>
+        <p class="head text-[1.7em] font-extrabold leading-none">6.2 <span class="text-[.5em] font-semibold" style="color:var(--muted)">mmol</span></p>
+        <p class="text-[.8em] mt-1" style="color:var(--accent)">● In range</p>
+      </div>
+      <div class="card tap p-4 cursor-pointer" onclick="go('vitals')">
+        <div class="flex items-center gap-2 mb-2">
+          <span class="text-[1.2em]">👟</span>
+          <span class="text-[.82em] font-bold" style="color:var(--muted)">STEPS</span>
+        </div>
+        <p class="head text-[1.7em] font-extrabold leading-none">3,412</p>
+        <p class="text-[.8em] mt-1" style="color:var(--muted)">43% of goal</p>
+      </div>
+    </div>
+
+    <!-- Appointment -->
+    <div class="card tap p-5 flex items-center gap-4 cursor-pointer" onclick="go('today')">
+      <div class="w-14 h-14 rounded-2xl flex flex-col items-center justify-center flex-none" style="background:var(--warm-soft); color:var(--warm)">
+        <span class="text-[.65em] font-bold leading-none">DEC</span>
+        <span class="head text-[1.25em] font-extrabold leading-none">22</span>
+      </div>
+      <div class="min-w-0 flex-1">
+        <p class="head font-bold text-[1.05em]">Dr. Tan — Cardiology</p>
+        <p class="text-[.9em]" style="color:var(--muted)">9:30 AM · Raffles Medical</p>
+      </div>
+      <span style="color:var(--muted)">›</span>
+    </div>
+
+    <!-- SOS -->
+    <button class="tap w-full touch rounded-3xl p-4 flex items-center justify-center gap-3 font-extrabold text-[1.1em]"
+            style="background:var(--warm); color:var(--bg)">
+      <span class="text-[1.3em]">🆘</span> Call for help
+    </button>
+  </section>
+
+  <!-- ================= MEDS ================= -->
+  <section id="screen-meds" class="screen space-y-3">
+    <div class="card p-5">
+      <h2 class="head text-[1.3em] font-extrabold mb-1">Today's medicines</h2>
+      <p class="text-[.95em]" style="color:var(--muted)">Tap a circle when you've taken it.</p>
+    </div>
+
+    <div class="card p-4">
+      <div class="flex items-center gap-2 mb-3">
+        <span class="text-[1.1em]">🌅</span>
+        <span class="font-bold text-[1.05em]">Morning · 8:00 AM</span>
+        <span class="chip ml-auto" style="background:var(--accent-soft); color:var(--accent)">DONE</span>
+      </div>
+      <div class="space-y-2">
+        <label class="tap flex items-center gap-3 rounded-2xl p-3 cursor-pointer" style="background:var(--accent-soft)">
+          <input type="checkbox" checked class="medbox w-7 h-7 flex-none" style="accent-color:var(--accent)">
+          <div class="flex-1 min-w-0">
+            <p class="font-bold line-through opacity-70">Metformin 500mg</p>
+            <p class="text-[.85em]" style="color:var(--muted)">1 pill · after food</p>
+          </div>
+        </label>
+        <label class="tap flex items-center gap-3 rounded-2xl p-3 cursor-pointer" style="background:var(--accent-soft)">
+          <input type="checkbox" checked class="medbox w-7 h-7 flex-none" style="accent-color:var(--accent)">
+          <div class="flex-1 min-w-0">
+            <p class="font-bold line-through opacity-70">Lisinopril 10mg</p>
+            <p class="text-[.85em]" style="color:var(--muted)">1 pill · with water</p>
+          </div>
+        </label>
+      </div>
+    </div>
+
+    <div class="card p-4">
+      <div class="flex items-center gap-2 mb-3">
+        <span class="text-[1.1em]">🌇</span>
+        <span class="font-bold text-[1.05em]">Evening · 6:00 PM</span>
+        <span class="chip ml-auto" style="background:var(--warm-soft); color:var(--warm)">DUE 6PM</span>
+      </div>
+      <div class="space-y-2">
+        <label class="tap flex items-center gap-3 rounded-2xl p-3 cursor-pointer" style="background:var(--track)">
+          <input type="checkbox" class="medbox w-7 h-7 flex-none" style="accent-color:var(--accent)">
+          <div class="flex-1 min-w-0">
+            <p class="font-bold">Metformin 500mg</p>
+            <p class="text-[.85em]" style="color:var(--muted)">1 pill · after food</p>
+          </div>
+          <span class="text-[1.2em]" title="Loud alarm">🔔</span>
+        </label>
+        <label class="tap flex items-center gap-3 rounded-2xl p-3 cursor-pointer" style="background:var(--track)">
+          <input type="checkbox" class="medbox w-7 h-7 flex-none" style="accent-color:var(--accent)">
+          <div class="flex-1 min-w-0">
+            <p class="font-bold">Atorvastatin 20mg</p>
+            <p class="text-[.85em]" style="color:var(--muted)">1 pill · 12 left in bottle</p>
+          </div>
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= VITALS ================= -->
+  <section id="screen-vitals" class="screen space-y-3">
+    <div class="card p-5">
+      <h2 class="head text-[1.3em] font-extrabold mb-1">Blood pressure</h2>
+      <p class="text-[.95em]" style="color:var(--muted)">Last 7 readings</p>
+      <div class="flex items-end gap-2 h-36 mt-4" role="img" aria-label="Bar chart of blood pressure">
+        <div class="flex-1 rounded-t-xl tap" style="height:62%; background:var(--accent-soft)"></div>
+        <div class="flex-1 rounded-t-xl tap" style="height:74%; background:var(--accent-soft)"></div>
+        <div class="flex-1 rounded-t-xl tap" style="height:58%; background:var(--accent-soft)"></div>
+        <div class="flex-1 rounded-t-xl tap" style="height:80%; background:var(--warm-soft)"></div>
+        <div class="flex-1 rounded-t-xl tap" style="height:66%; background:var(--accent-soft)"></div>
+        <div class="flex-1 rounded-t-xl tap" style="height:71%; background:var(--accent-soft)"></div>
+        <div class="flex-1 rounded-t-xl tap relative" style="height:78%; background:var(--accent)">
+          <span class="absolute -top-6 left-1/2 -translate-x-1/2 text-[.72em] font-bold chip" style="background:var(--card-solid); color:var(--text)">124</span>
+        </div>
+      </div>
+    </div>
+    <div class="grid grid-cols-2 gap-3">
+      <div class="card p-4">
+        <p class="text-[.82em] font-bold" style="color:var(--muted)">LAST SUGAR</p>
+        <p class="head text-[1.6em] font-extrabold">6.2 <span class="text-[.55em]" style="color:var(--muted)">mmol/L</span></p>
+        <p class="text-[.8em]" style="color:var(--muted)">Today, 7:40 AM · fasting</p>
+      </div>
+      <div class="card p-4">
+        <p class="text-[.82em] font-bold" style="color:var(--muted)">LAST PULSE</p>
+        <p class="head text-[1.6em] font-extrabold">72 <span class="text-[.55em]" style="color:var(--muted)">bpm</span></p>
+        <p class="text-[.8em]" style="color:var(--muted)">Today, 7:40 AM · resting</p>
+      </div>
+    </div>
+    <button class="tap w-full touch rounded-3xl p-4 font-extrabold text-[1.05em]"
+            style="background:var(--accent); color:var(--bg)">＋ Record a reading</button>
+  </section>
+
+  <!-- ================= SETTINGS ================= -->
+  <section id="screen-settings" class="screen space-y-3">
+
+    <div class="card p-5 flex items-center justify-between gap-4">
+      <div>
+        <h2 class="head font-extrabold text-[1.1em]">Dark mode</h2>
+        <p class="text-[.88em]" style="color:var(--muted)">Easier on the eyes at night</p>
+      </div>
+      <button id="themeSwitch" class="switch" role="switch" aria-checked="false" aria-label="Dark mode"></button>
+    </div>
+
+    <div class="card p-5">
+      <h2 class="head font-extrabold text-[1.1em] mb-1">Text size</h2>
+      <p class="text-[.88em] mb-3" style="color:var(--muted)">The whole app grows with your choice.</p>
+      <div class="seg" role="group" aria-label="Text size">
+        <button data-scale="1" aria-pressed="true">A<br><span class="text-[.75em]">Standard</span></button>
+        <button data-scale="2" aria-pressed="false">A<br><span class="text-[.75em]">Large</span></button>
+        <button data-scale="3" aria-pressed="false">A<br><span class="text-[.75em]">Extra&nbsp;large</span></button>
+        <button data-scale="4" aria-pressed="false">A<br><span class="text-[.75em]">Maximum</span></button>
+      </div>
+    </div>
+
+    <div class="card p-5">
+      <h2 class="head font-extrabold text-[1.1em] mb-1">Typeface</h2>
+      <p class="text-[.88em] mb-3" style="color:var(--muted)">Three ways to read, pick your favourite.</p>
+      <div class="space-y-3">
+        <button data-font="sans" class="fontcard tap w-full touch rounded-2xl p-4 text-left flex items-center gap-3"
+                style="border:2px solid var(--card-border); background:var(--card)">
+          <span class="text-[1.5em] font-extrabold flex-none" style="font-family:'Plus Jakarta Sans'">Aa</span>
+          <span><b class="head">Modern Sans</b><br><span class="text-[.85em]" style="color:var(--muted)">Sleek &amp; familiar</span></span>
+        </button>
+        <button data-font="legible" class="fontcard tap w-full touch rounded-2xl p-4 text-left flex items-center gap-3"
+                style="border:2px solid var(--card-border); background:var(--card)">
+          <span class="text-[1.5em] font-extrabold flex-none" style="font-family:'Atkinson Hyperlegible'">Aa</span>
+          <span><b style="font-family:'Atkinson Hyperlegible'">High legibility</b><br><span class="text-[.85em]" style="color:var(--muted)">Made for low vision</span></span>
+        </button>
+        <button data-font="serif" class="fontcard tap w-full touch rounded-2xl p-4 text-left flex items-center gap-3"
+                style="border:2px solid var(--card-border); background:var(--card)">
+          <span class="text-[1.5em] font-bold flex-none" style="font-family:'Lora'">Aa</span>
+          <span><b style="font-family:'Lora'">Warm Serif</b><br><span class="text-[.85em]" style="color:var(--muted)">Classic &amp; comfortable</span></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="card p-5 flex items-center justify-between gap-4">
+      <div>
+        <h2 class="head font-extrabold text-[1.1em]">✈️ Trip mode</h2>
+        <p class="text-[.88em]" style="color:var(--muted)">Pause reminders while away</p>
+      </div>
+      <button id="tripSwitch" class="switch" role="switch" aria-checked="false" aria-label="Trip mode"></button>
+    </div>
+  </section>
+  </main>
+
+  <!-- ============ BOTTOM NAV (4 tabs) ============ -->
+  <nav class="fixed bottom-0 left-0 right-0 z-30 mx-auto max-w-[420px] px-3 pb-3"
+       style="background:linear-gradient(transparent, var(--bg) 30%)">
+    <div class="card flex items-stretch justify-around p-1.5" style="background:var(--nav-bg)">
+      <button class="tabbtn touch flex flex-col items-center justify-center gap-.5 px-4 rounded-2xl" data-tab="today" aria-selected="true">
+        <span class="text-[1.25em]">🏠</span><span class="text-[.72em] font-bold">Today</span><span class="dot w-1.5 h-1.5 rounded-full" style="background:currentColor"></span>
+      </button>
+      <button class="tabbtn touch flex flex-col items-center justify-center gap-.5 px-4 rounded-2xl" data-tab="meds" aria-selected="false">
+        <span class="text-[1.25em]">💊</span><span class="text-[.72em] font-bold">Medications</span><span class="dot w-1.5 h-1.5 rounded-full" style="background:currentColor"></span>
+      </button>
+      <button class="tabbtn touch flex flex-col items-center justify-center gap-.5 px-4 rounded-2xl" data-tab="vitals" aria-selected="false">
+        <span class="text-[1.25em]">📈</span><span class="text-[.72em] font-bold">Vitals</span><span class="dot w-1.5 h-1.5 rounded-full" style="background:currentColor"></span>
+      </button>
+      <button class="tabbtn touch flex flex-col items-center justify-center gap-.5 px-4 rounded-2xl" data-tab="settings" aria-selected="false">
+        <span class="text-[1.25em]">⚙️</span><span class="text-[.72em] font-bold">Settings</span><span class="dot w-1.5 h-1.5 rounded-full" style="background:currentColor"></span>
+      </button>
+    </div>
+  </nav>
+</div>
+
+<script>
+  const root = document.documentElement;
+
+  /* ---- tabs ---- */
+  function go(tab){
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    document.getElementById('screen-'+tab).classList.add('active');
+    document.querySelectorAll('.tabbtn').forEach(b=>b.setAttribute('aria-selected', b.dataset.tab===tab));
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+  document.querySelectorAll('.tabbtn').forEach(b=>b.addEventListener('click',()=>go(b.dataset.tab)));
+
+  /* ---- theme (two synced controls) ---- */
+  function setTheme(dark){
+    root.dataset.theme = dark ? 'dark':'light';
+    document.getElementById('themeIcon').textContent = dark ? '☀️' : '🌙';
+    document.getElementById('themeSwitch').setAttribute('aria-checked', dark);
+  }
+  document.getElementById('themeBtn').addEventListener('click', ()=> setTheme(root.dataset.theme!=='dark'));
+  document.getElementById('themeSwitch').addEventListener('click', ()=> setTheme(root.dataset.theme!=='dark'));
+
+  /* ---- font size ---- */
+  document.querySelectorAll('[data-scale]').forEach(b=>b.addEventListener('click',()=>{
+    root.dataset.scale = b.dataset.scale;
+    document.querySelectorAll('[data-scale]').forEach(x=>x.setAttribute('aria-pressed', x===b));
+  }));
+
+  /* ---- font family ---- */
+  document.querySelectorAll('[data-font]').forEach(b=>b.addEventListener('click',()=>{
+    root.dataset.font = b.dataset.font;
+    document.querySelectorAll('.fontcard').forEach(x=>{
+      x.style.borderColor = (x===b) ? 'var(--accent)' : 'var(--card-border)';
+      x.style.background  = (x===b) ? 'var(--accent-soft)' : 'var(--card)';
+    });
+  }));
+
+  /* ---- trip mode demo ---- */
+  document.getElementById('tripSwitch').addEventListener('click',function(){
+    this.setAttribute('aria-checked', this.getAttribute('aria-checked')!=='true');
+  });
+
+  /* ---- med boxes drive the progress ring ---- */
+  function updateRing(){
+    const boxes=[...document.querySelectorAll('.medbox')];
+    const done=boxes.filter(b=>b.checked).length;
+    document.getElementById('ring').style.strokeDashoffset = 226*(1-done/boxes.length);
+  }
+  document.querySelectorAll('.medbox').forEach(b=>b.addEventListener('change',updateRing));
+
+  /* date line */
+  document.getElementById('dateLine').textContent =
+    new Date().toLocaleDateString(undefined,{weekday:'long', month:'short', day:'numeric'});
+</script>
+</body>
+</html>
