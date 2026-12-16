@@ -67,14 +67,14 @@ class _EmergencyPageState extends State<EmergencyPage> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.emergency_rounded, size: 76, color: Colors.white),
+                  Icon(Icons.emergency_rounded, size: 76, color: kOnAccent),
                   const SizedBox(height: 8),
                   Text(
                     t('CALL FOR HELP', 'උදව් අමතන්න', 'உதவிக்கு அழைக்க'),
                     style: TextStyle(
                       fontSize: 32,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: kOnAccent,
                     ),
                   ),
                   if (store.emergencyName.isNotEmpty) ...[

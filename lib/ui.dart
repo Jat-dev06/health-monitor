@@ -266,62 +266,63 @@ class BigHeader extends StatelessWidget {
     final c = color ?? kPrimary;
     return Container(
       decoration: BoxDecoration(
-        color: c,
+        color: kCard,
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
+        border: Border(bottom: BorderSide(color: kBorder)),
       ),
       padding: EdgeInsets.only(
         top: MediaQuery.paddingOf(context).top + 10,
         left: 14,
         right: 18,
-        bottom: 18,
+        bottom: 14,
       ),
       child: Row(
         children: [
           if (showBack)
-          Material(
-            color: kOnAccent.withAlpha(36),
-            borderRadius: BorderRadius.circular(14),
-            child: InkWell(
-              onTap: () => Navigator.pop(context),
+            Material(
+              color: tintOf(c),
               borderRadius: BorderRadius.circular(14),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.arrow_back, color: kOnAccent, size: 28),
-                    const SizedBox(width: 6),
-                    Text(
-                      t('Back', 'ආපසු', 'பின்செல்'),
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: kOnAccent,
+              child: InkWell(
+                onTap: () => Navigator.pop(context),
+                borderRadius: BorderRadius.circular(14),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.arrow_back, color: c, size: 28),
+                      const SizedBox(width: 6),
+                      Text(
+                        t('Back', 'ආපසු', 'பின்செல்'),
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: c,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
           const SizedBox(width: 14),
           Expanded(
             child: Text(
               title,
               style: TextStyle(
                 fontSize: 26,
-                fontWeight: FontWeight.w700,
-                color: kOnAccent,
+                fontWeight: FontWeight.w800,
+                color: kText,
                 height: 1.2,
               ),
             ),
           ),
           if (speech != null)
             Material(
-              color: kOnAccent.withAlpha(36),
+              color: tintOf(c),
               borderRadius: BorderRadius.circular(14),
               child: InkWell(
                 onTap: () => Tts.instance.speakOrStop(speech!),
@@ -330,7 +331,7 @@ class BigHeader extends StatelessWidget {
                   padding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                   child: Icon(
                     Icons.volume_up_rounded,
-                    color: kOnAccent,
+                    color: c,
                     size: 28,
                   ),
                 ),
@@ -401,11 +402,13 @@ class ContentCard extends StatelessWidget {
         color: backgroundColor ?? kCard,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: borderColor ?? kBorder, width: 1.2),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-            color: Color(0x0B000000),
-            blurRadius: 10,
-            offset: Offset(0, 3),
+            color: ThemeKit.instance.dark
+                ? const Color(0x66000000)
+                : const Color(0x141C2320),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
           ),
         ],
       ),

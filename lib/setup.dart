@@ -550,14 +550,14 @@ class _SetupHeader extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 25,
                     fontWeight: FontWeight.w700,
-                    color: Colors.white,
+                    color: kOnAccent,
                     height: 1.2,
                   ),
                 ),
               ),
               const SizedBox(width: 8),
               Material(
-                color: Colors.white.withAlpha(36),
+                color: kOnAccent.withAlpha(36),
                 borderRadius: BorderRadius.circular(14),
                 child: InkWell(
                   onTap: onSkip,
@@ -572,7 +572,7 @@ class _SetupHeader extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                        color: kOnAccent,
                       ),
                     ),
                   ),
