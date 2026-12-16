@@ -69,25 +69,11 @@ class Notifications {
         final meds = medsBySlot[slot];
         final hour = Store.instance.slotHours[slot] ?? defaultSlotHours[slot];
         if (meds == null || meds.isEmpty || hour == null) continue;
+        final idx = daySlots.indexOf(slot);
         final slotText = slotLabel(slot);
         final listText = meds.map((m) => m.name).join(', ');
         final hasAlarm = meds.any((m) => m.alarm);
-        await _plugin.zonedSchedule(
-          id: id++,
-          title: t(
-            '$slotText medicine reminder',
-            '$slotText ඖෂධ සිහිත්තම',
-            '$slotText மருந்து நினைவூட்டல்',
-            'Peringatan ubat $slotText',
-          ),
-          body: t(
-            'Time to take: $listText',
-            'ගැනීමට වේලාවයි: $listText',
-            'எடுக்க வேண்டிய நேரம்: $listText',
-            'Masa untuk ambil: $listText',
-          ),
-          scheduledDate: _nextInstanceOf(hour),
-          notificationDetails: NotificationDetails(
+        final details = NotificationDetails(
             android: hasAlarm
                 ? const AndroidNotificationDetails(
                     'meds-alarm',
@@ -115,11 +101,56 @@ class Notifications {
                     priority: Priority.high,
                   ),
             iOS: const DarwinNotificationDetails(presentSound: true),
+        );
+        // The main daily reminder.
+        await _plugin.zonedSchedule(
+          id: id++,
+          title: t(
+            '$slotText medicine reminder',
+            '$slotText ඖෂධ සිහිත්තම',
+            '$slotText மருந்து நினைவூட்டல்',
+            'Peringatan ubat $slotText',
           ),
+          body: t(
+            'Time to take: $listText',
+            'ගැනීමට වේලාවයි: $listText',
+            'எடுக்க வேண்டிய நேரம்: $listText',
+            'Masa untuk ambil: $listText',
+          ),
+          scheduledDate: _nextInstanceOf(hour),
+          notificationDetails: details,
+          matchDateTimeComponents: DateTimeComponents.time,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        );
+        // Follow-up nag: one hour later, in case the dose is still unchecked.
+        await _plugin.zonedSchedule(
+          id: 500 + idx,
+          title: t(
+            'Did you take your pills?',
+            'ඖෂධ ගත්තාද?',
+            'மருந்து எடுத்தீர்களா?',
+          ),
+          body: t(
+            '$slotText dose ($listText) was due an hour ago.',
+            '$slotText මාත්‍රාව ($listText) පැයකට පෙර කාලයට විය.',
+            '$slotText மாத்திரை ($listText) ஒரு மணி நேரத்திற்கு முன் நேரமானது.',
+            'Dos $slotText ($listText) sudah lewat satu jam.',
+          ),
+          scheduledDate: _nextInstanceOf(hour + 1),
+          notificationDetails: details,
           matchDateTimeComponents: DateTimeComponents.time,
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         );
       }
+    } catch (_) {}
+  }
+
+  /// Cancels the follow-up nag for a slot once every medicine in it is taken.
+  Future<void> cancelFollowUp(String slot) async {
+    final idx = daySlots.indexOf(slot);
+    if (idx < 0) return;
+    try {
+      await _plugin.cancel(id: 500 + idx);
     } catch (_) {}
   }
 

@@ -74,6 +74,7 @@ class _MedsPageState extends State<MedsPage> {
                             }
                             m.takenToday[activeSlot] = true;
                           }
+                          Notifications.instance.cancelFollowUp(activeSlot);
                           store.saveMeds();
                           setState(() {});
                         },
@@ -409,6 +410,12 @@ class _SlotButton extends StatelessWidget {
           } else if (!nextTaken) {
             med.pillsLeft = med.pillsLeft! + 1;
           }
+        }
+        if (nextTaken &&
+            Store.instance.meds
+                .where((m) => m.times.contains(slot))
+                .every((m) => m.takenToday[slot] == true)) {
+          Notifications.instance.cancelFollowUp(slot);
         }
         Store.instance.saveMeds();
         onChanged();
