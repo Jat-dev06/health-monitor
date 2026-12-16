@@ -201,6 +201,25 @@ class _VitalsPageState extends State<VitalsPage> {
             ),
           ],
           const SizedBox(height: 12),
+          if (filtered.length >= 2) ...[
+            _VitalsChart(
+              readings: (_filter == 'all'
+                      ? store.vitals.where((v) => v.type == 'bp')
+                      : filtered)
+                  .take(7)
+                  .toList()
+                  .reversed
+                  .toList(),
+              label: _filter == 'all'
+                  ? t('Blood pressure', 'රුධිර පීඩනය', 'இரத்த அழுத்தம்')
+                  : switch (_filter) {
+                      'bp' => t('Blood pressure', 'රුධිර පීඩනය', 'இரத்த அழுத்தம்'),
+                      'sugar' => t('Blood sugar', 'රුධිර සීනි', 'இரத்த சர்க்கரை'),
+                      _ => t('Heart rate', 'හෘද වේගය', 'இதயத் துடிப்பு'),
+                    },
+            ),
+            const SizedBox(height: 16),
+          ],
           if (filtered.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 20),
@@ -853,6 +872,96 @@ class _RoundBtn extends StatelessWidget {
           padding: EdgeInsets.zero,
         ),
         child: Icon(icon, size: 40),
+      ),
+    );
+  }
+}
+
+// Simple bar chart of the last N readings, colored by status.
+class _VitalsChart extends StatelessWidget {
+  final List<VitalReading> readings; // oldest -> newest
+  final String label;
+
+  const _VitalsChart({required this.readings, required this.label});
+
+  double _value(VitalReading v) => v.value1.toDouble();
+
+  @override
+  Widget build(BuildContext context) {
+    final values = readings.map(_value).toList();
+    final lo = values.reduce((a, b) => a < b ? a : b);
+    final hi = values.reduce((a, b) => a > b ? a : b);
+    final spread = (hi - lo).abs();
+    // Keep bars visually distinct even when values are nearly equal.
+    final pad = spread < 10 ? (10 - spread) / 2 : spread * 0.12;
+    final min = lo - pad;
+    final max = hi + pad;
+    final latest = readings.last;
+
+    return ContentCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '$label · ${t('Last 7', 'අවසාන 7', 'கடைசி 7')}',
+            style: TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.w800,
+              color: kText,
+            ),
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            height: 130,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (final v in readings)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Tooltip(
+                        message:
+                            '${_value(v).round()} · ${formatWhen(v.at)}',
+                        child: LayoutBuilder(
+                          builder: (context, box) {
+                            final frac =
+                                ((_value(v) - min) / (max - min)).clamp(0.2, 1.0);
+                            return Align(
+                              alignment: Alignment.bottomCenter,
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 400),
+                                width: double.infinity,
+                                height: box.maxHeight * frac,
+                                decoration: BoxDecoration(
+                                  color: assessVital(v).color,
+                                  borderRadius: const BorderRadius.vertical(
+                                    top: Radius.circular(10),
+                                  ),
+                                ),
+                                alignment: Alignment.topCenter,
+                                padding: const EdgeInsets.only(top: 4),
+                                child: v == latest
+                                    ? Text(
+                                        _value(v).round().toString(),
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w800,
+                                          color: kText,
+                                        ),
+                                      )
+                                    : const SizedBox.shrink(),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
