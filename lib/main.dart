@@ -11,6 +11,7 @@ import 'l10n.dart';
 import 'meds.dart';
 import 'notifications.dart';
 import 'setup.dart';
+import 'steps.dart';
 import 'store.dart';
 import 'ui.dart';
 import 'vitals.dart';
@@ -20,6 +21,7 @@ void main() async {
   await runZonedGuarded(() async {
     WidgetsFlutterBinding.ensureInitialized();
     await Store.instance.load();
+    StepsStore.instance.init();
     Languages.instance.code = Store.instance.lang;
     Languages.instance.textScale = Store.instance.textScale;
     Store.instance.onMedsChanged = WidgetBridge.pushNextDose;
@@ -1198,19 +1200,6 @@ class _QuickVitals extends StatelessWidget {
     final heart = vitalStatus('pulse');
     final bp = vitalStatus('bp');
     final sugar = vitalStatus('sugar');
-    final lowCount = store.meds
-        .where((m) => m.pillsLeft != null && m.pillsLeft! <= 5)
-        .length;
-    final supplyStatus = lowCount == 0
-        ? (
-            t('Well stocked', 'ප්‍රමාණවත්', 'போதுமான அளவு'),
-            kPrimary,
-          )
-        : (
-            t('$lowCount running low', '$lowCount අඩුවෙමින්', '$lowCount குறைந்துவருகின்றன'),
-            kWarning,
-          );
-
     return Column(
       children: [
         Row(
@@ -1244,23 +1233,35 @@ class _QuickVitals extends StatelessWidget {
           children: [
             Expanded(
               child: tile(
-                icon: Icons.medication_outlined,
-                label: t('MEDICINES', 'ඖෂධ', 'மருந்துகள்'),
-                value: '${store.meds.length}',
-                status: supplyStatus.$1,
-                statusColor: supplyStatus.$2,
-                press: onOpenMeds,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: tile(
                 icon: Icons.science_outlined,
                 label: t('SUGAR', 'සීනි', 'சர்க்கரை'),
                 value: sugar.$3,
                 status: sugar.$1,
                 statusColor: sugar.$2,
                 press: onTap,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: AnimatedBuilder(
+                animation: StepsStore.instance,
+                builder: (context, _) {
+                  final steps = StepsStore.instance.today;
+                  final pct = (steps * 100 / StepsStore.goal).round();
+                  return tile(
+                    icon: Icons.show_chart_rounded,
+                    label: t('STEPS', 'පියවර', 'படிகள்'),
+                    value: NumberFormat('#,###').format(steps),
+                    status: t(
+                      '$pct% of goal',
+                      'ඉලක්කයෙන් $pct%',
+                      'இலக்கில் $pct%',
+                      '$pct% daripada sasaran',
+                    ),
+                    statusColor: pct >= 100 ? kPrimary : kTextDim,
+                    press: onTap,
+                  );
+                },
               ),
             ),
           ],
