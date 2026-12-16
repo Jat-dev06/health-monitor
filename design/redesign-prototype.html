@@ -41,7 +41,7 @@
     --track:rgba(28,35,32,.08);
   }
   /* ---------- Dark theme (obsidian, glowing teal/amber) ---------- */
-  html[data-theme="light"]{
+  html[data-theme="dark"]{
     --bg:#141917;          /* deep obsidian-charcoal (never #000) */
     --bg-grad-a:#0F1412;   --bg-grad-b:#181F1B;
     --card:rgba(38,47,42,.72);
@@ -93,7 +93,7 @@
   .seg button[aria-pressed="true"]{
     background:var(--card-solid); color:var(--text); box-shadow:0 2px 10px rgba(28,35,32,.15);
   }
-  html[data-theme="light"] .seg button[aria-pressed="true"]{ background:var(--accent); color:#0E1412; }
+  html[data-theme="dark"] .seg button[aria-pressed="true"]{ background:var(--accent); color:#0E1412; }
 
   /* switch */
   .switch{ position:relative; width:3.4rem; height:1.9rem; border-radius:999px; background:var(--track); transition:background .25s ease; flex:none; }
@@ -120,6 +120,8 @@
   .chip{ border-radius:999px; padding:.3rem .75rem; font-size:.8em; font-weight:700; }
 
   input[type="range"]{ accent-color:var(--accent); }
+  .ico{ display:inline-flex; flex:none; }
+  .ico svg{ width:1em; height:1em; }
 </style>
 </head>
 <body class="min-h-screen flex items-start justify-center py-6 px-3">
@@ -129,7 +131,7 @@
 
   <!-- App header (sticky glass) -->
   <div class="card sticky top-2 z-20 px-5 py-4 flex items-center gap-3 mb-3">
-    <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl" style="background:var(--accent-soft); color:var(--accent)">🌿</div>
+    <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl" style="background:var(--accent-soft); color:var(--accent)"><i data-ico="leaf" class="ico text-[1.2em]"></i></div>
     <div class="flex-1 min-w-0">
       <p class="text-[.8em] font-semibold" style="color:var(--muted)" id="dateLine">Wednesday, Dec 17</p>
       <h1 class="head text-[1.35em] font-extrabold leading-tight truncate">Good morning, Mei&nbsp;Ling</h1>
@@ -137,7 +139,7 @@
     <!-- Theme toggle -->
     <button id="themeBtn" class="tap touch rounded-2xl flex items-center justify-center text-[1.3em]"
             style="background:var(--accent-soft); color:var(--accent)" title="Toggle dark mode" aria-label="Toggle dark mode">
-      <span id="themeIcon">🌙</span>
+      <span id="themeIcon" data-ico="moon" class="ico text-[1.3em]"></span>
     </button>
   </div>
 
@@ -168,7 +170,7 @@
     <div class="grid grid-cols-2 gap-3">
       <div class="card tap p-4 cursor-pointer" onclick="go('vitals')">
         <div class="flex items-center gap-2 mb-2">
-          <span class="text-[1.2em]">❤️</span>
+          <i data-ico="heart" class="ico text-[1.2em]"></i>
           <span class="text-[.82em] font-bold" style="color:var(--muted)">HEART</span>
         </div>
         <p class="head text-[1.7em] font-extrabold leading-none">72 <span class="text-[.5em] font-semibold" style="color:var(--muted)">bpm</span></p>
@@ -176,7 +178,7 @@
       </div>
       <div class="card tap p-4 cursor-pointer" onclick="go('vitals')">
         <div class="flex items-center gap-2 mb-2">
-          <span class="text-[1.2em]">🩸</span>
+          <i data-ico="drop" class="ico text-[1.2em]"></i>
           <span class="text-[.82em] font-bold" style="color:var(--muted)">BLOOD&nbsp;PRESSURE</span>
         </div>
         <p class="head text-[1.7em] font-extrabold leading-none">124/80</p>
@@ -184,7 +186,7 @@
       </div>
       <div class="card tap p-4 cursor-pointer" onclick="go('vitals')">
         <div class="flex items-center gap-2 mb-2">
-          <span class="text-[1.2em]">🍭</span>
+          <i data-ico="cube" class="ico text-[1.2em]"></i>
           <span class="text-[.82em] font-bold" style="color:var(--muted)">SUGAR</span>
         </div>
         <p class="head text-[1.7em] font-extrabold leading-none">6.2 <span class="text-[.5em] font-semibold" style="color:var(--muted)">mmol</span></p>
@@ -192,7 +194,7 @@
       </div>
       <div class="card tap p-4 cursor-pointer" onclick="go('vitals')">
         <div class="flex items-center gap-2 mb-2">
-          <span class="text-[1.2em]">👟</span>
+          <i data-ico="activity" class="ico text-[1.2em]"></i>
           <span class="text-[.82em] font-bold" style="color:var(--muted)">STEPS</span>
         </div>
         <p class="head text-[1.7em] font-extrabold leading-none">3,412</p>
@@ -216,7 +218,7 @@
     <!-- SOS -->
     <button class="tap w-full touch rounded-3xl p-4 flex items-center justify-center gap-3 font-extrabold text-[1.1em]"
             style="background:var(--warm); color:var(--bg)">
-      <span class="text-[1.3em]">🆘</span> Call for help
+      <i data-ico="phone" class="ico text-[1.3em]"></i> Call for help
     </button>
   </section>
 
@@ -229,7 +231,7 @@
 
     <div class="card p-4">
       <div class="flex items-center gap-2 mb-3">
-        <span class="text-[1.1em]">🌅</span>
+        <i data-ico="sunrise" class="ico text-[1.2em]"></i>
         <span class="font-bold text-[1.05em]">Morning · 8:00 AM</span>
         <span class="chip ml-auto" style="background:var(--accent-soft); color:var(--accent)">DONE</span>
       </div>
@@ -253,7 +255,7 @@
 
     <div class="card p-4">
       <div class="flex items-center gap-2 mb-3">
-        <span class="text-[1.1em]">🌇</span>
+        <i data-ico="sunset" class="ico text-[1.2em]"></i>
         <span class="font-bold text-[1.05em]">Evening · 6:00 PM</span>
         <span class="chip ml-auto" style="background:var(--warm-soft); color:var(--warm)">DUE 6PM</span>
       </div>
@@ -264,7 +266,7 @@
             <p class="font-bold">Metformin 500mg</p>
             <p class="text-[.85em]" style="color:var(--muted)">1 pill · after food</p>
           </div>
-          <span class="text-[1.2em]" title="Loud alarm">🔔</span>
+          <i data-ico="bell" class="ico text-[1.2em]" title="Loud alarm"></i>
         </label>
         <label class="tap flex items-center gap-3 rounded-2xl p-3 cursor-pointer" style="background:var(--track)">
           <input type="checkbox" class="medbox w-7 h-7 flex-none" style="accent-color:var(--accent)">
@@ -356,7 +358,7 @@
 
     <div class="card p-5 flex items-center justify-between gap-4">
       <div>
-        <h2 class="head font-extrabold text-[1.1em]">✈️ Trip mode</h2>
+        <h2 class="head font-extrabold text-[1.1em]"><i data-ico="plane" class="ico text-[1em]"></i> Trip mode</h2>
         <p class="text-[.88em]" style="color:var(--muted)">Pause reminders while away</p>
       </div>
       <button id="tripSwitch" class="switch" role="switch" aria-checked="false" aria-label="Trip mode"></button>
@@ -369,16 +371,16 @@
        style="background:linear-gradient(transparent, var(--bg) 30%)">
     <div class="card flex items-stretch justify-around p-1.5" style="background:var(--nav-bg)">
       <button class="tabbtn touch flex flex-col items-center justify-center gap-.5 px-4 rounded-2xl" data-tab="today" aria-selected="true">
-        <span class="text-[1.25em]">🏠</span><span class="text-[.72em] font-bold">Today</span><span class="dot w-1.5 h-1.5 rounded-full" style="background:currentColor"></span>
+        <i data-ico="home" class="ico text-[1.25em]"></i><span class="text-[.72em] font-bold">Today</span><span class="dot w-1.5 h-1.5 rounded-full" style="background:currentColor"></span>
       </button>
       <button class="tabbtn touch flex flex-col items-center justify-center gap-.5 px-4 rounded-2xl" data-tab="meds" aria-selected="false">
-        <span class="text-[1.25em]">💊</span><span class="text-[.72em] font-bold">Medications</span><span class="dot w-1.5 h-1.5 rounded-full" style="background:currentColor"></span>
+        <i data-ico="pill" class="ico text-[1.25em]"></i><span class="text-[.72em] font-bold">Medications</span><span class="dot w-1.5 h-1.5 rounded-full" style="background:currentColor"></span>
       </button>
       <button class="tabbtn touch flex flex-col items-center justify-center gap-.5 px-4 rounded-2xl" data-tab="vitals" aria-selected="false">
-        <span class="text-[1.25em]">📈</span><span class="text-[.72em] font-bold">Vitals</span><span class="dot w-1.5 h-1.5 rounded-full" style="background:currentColor"></span>
+        <i data-ico="chart" class="ico text-[1.25em]"></i><span class="text-[.72em] font-bold">Vitals</span><span class="dot w-1.5 h-1.5 rounded-full" style="background:currentColor"></span>
       </button>
       <button class="tabbtn touch flex flex-col items-center justify-center gap-.5 px-4 rounded-2xl" data-tab="settings" aria-selected="false">
-        <span class="text-[1.25em]">⚙️</span><span class="text-[.72em] font-bold">Settings</span><span class="dot w-1.5 h-1.5 rounded-full" style="background:currentColor"></span>
+        <i data-ico="gear" class="ico text-[1.25em]"></i><span class="text-[.72em] font-bold">Settings</span><span class="dot w-1.5 h-1.5 rounded-full" style="background:currentColor"></span>
       </button>
     </div>
   </nav>
@@ -386,6 +388,32 @@
 
 <script>
   const root = document.documentElement;
+
+  /* ---- SVG icon library (Lucide-style stroke icons) ---- */
+  const P = {
+    leaf: '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>',
+    moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+    heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+    drop: '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7Z"/>',
+    cube: '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+    activity: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+    phone: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>',
+    sunrise: '<path d="M12 2v8"/><path d="m4.93 10.93 1.41 1.41"/><path d="M2 18h2"/><path d="M20 18h2"/><path d="m19.07 10.93-1.41 1.41"/><path d="M22 22H2"/><path d="m8 6 4-4 4 4"/><path d="M16 18a4 4 0 0 0-8 0"/>',
+    sunset: '<path d="M12 2v8"/><path d="m4.93 10.93 1.41 1.41"/><path d="M2 18h2"/><path d="M20 18h2"/><path d="m19.07 10.93-1.41 1.41"/><path d="M22 22H2"/><path d="m8 6 4 4 4-4"/><path d="M16 18a4 4 0 0 0-8 0"/>',
+    bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+    plane: '<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',
+    home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>',
+    pill: '<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/>',
+    chart: '<path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/>',
+    gear: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>'
+  };
+  function hydrateIcons(scope){
+    (scope||document).querySelectorAll('[data-ico]').forEach(el=>{
+      el.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + P[el.dataset.ico] + '</svg>';
+    });
+  }
+  hydrateIcons();
 
   /* ---- tabs ---- */
   function go(tab){
@@ -399,7 +427,9 @@
   /* ---- theme (two synced controls) ---- */
   function setTheme(dark){
     root.dataset.theme = dark ? 'dark':'light';
-    document.getElementById('themeIcon').textContent = dark ? '☀️' : '🌙';
+    const icon = document.getElementById('themeIcon');
+    icon.dataset.ico = dark ? 'sun' : 'moon';
+    hydrateIcons(icon);
     document.getElementById('themeSwitch').setAttribute('aria-checked', dark);
   }
   document.getElementById('themeBtn').addEventListener('click', ()=> setTheme(root.dataset.theme!=='dark'));
