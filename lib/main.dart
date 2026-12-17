@@ -993,15 +993,37 @@ class _NextDoseHero extends StatelessWidget {
   Widget build(BuildContext context) {
     return ContentCard(
       padding: const EdgeInsets.all(18),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Row(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: Stack(
           children: [
-            SizedBox(
-              width: 86,
-              height: 86,
-              child: Stack(
+            // Decorative soft circle, overflowing top-right (prototype touch).
+            Positioned(
+              right: -40,
+              top: -40,
+              child: Container(
+                width: 160,
+                height: 160,
+                decoration: BoxDecoration(
+                  color: kAccentSoft,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+            InkWell(onTap: onTap, child: _heroRow()),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _heroRow() {
+    return Row(
+      children: [
+        SizedBox(
+          width: 86,
+          height: 86,
+          child: Stack(
                 alignment: Alignment.center,
                 children: [
                   SizedBox(
@@ -1070,9 +1092,7 @@ class _NextDoseHero extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      ),
-    );
+        );
   }
 }
 
@@ -1372,7 +1392,7 @@ class _BottomNav extends StatelessWidget {
       top: false,
       child: Container(
         decoration: BoxDecoration(
-          color: kCard,
+          color: kCardSoft,
           border: Border(top: BorderSide(color: kBorder)),
         ),
         child: Row(

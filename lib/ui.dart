@@ -63,6 +63,23 @@ Color get kBg =>
     ThemeKit.instance.resolvedDark ? const Color(0xFF141917) : const Color(0xFFF6F3EC);
 Color get kCard =>
     ThemeKit.instance.resolvedDark ? const Color(0xFF222B26) : Colors.white;
+
+/// Page gradient endpoints + soft glows (prototype background recipe).
+Color get kBgGradA =>
+    ThemeKit.instance.resolvedDark ? const Color(0xFF0F1412) : const Color(0xFFEDE9DE);
+Color get kBgGradB =>
+    ThemeKit.instance.resolvedDark ? const Color(0xFF181F1B) : const Color(0xFFF6F3EC);
+Color get kAccentSoft => ThemeKit.instance.resolvedDark
+    ? const Color(0x1F7CEFD9)
+    : const Color(0x1F335C41);
+Color get kWarmSoft => ThemeKit.instance.resolvedDark
+    ? const Color(0x1FFFC94D)
+    : const Color(0x1A93371F);
+
+/// Translucent card fill — the glass over the page gradient.
+Color get kCardSoft => ThemeKit.instance.resolvedDark
+    ? const Color(0xD9262F2A)
+    : const Color(0xCCFFFFFF);
 Color get kBorder =>
     ThemeKit.instance.resolvedDark ? const Color(0x2EF5F3EC) : const Color(0xFFE4E2DC);
 Color get kText =>
@@ -283,7 +300,7 @@ class BigHeader extends StatelessWidget {
     final c = color ?? kPrimary;
     return Container(
       decoration: BoxDecoration(
-        color: kCard,
+        color: kCardSoft,
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
         border: Border(bottom: BorderSide(color: kBorder)),
       ),
@@ -381,23 +398,64 @@ class BigPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: kBg,
-      body: Column(
+      body: Stack(
         children: [
-          BigHeader(
-            title: title,
-            color: color,
-            speech: speech,
-            showBack: showBack,
-          ),
-          Expanded(
-            // Phone-first layout: on wide screens (web/desktop) keep content
-            // a comfortable phone-like column instead of stretching edge to edge.
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 540),
-                child: body,
+          // Prototype background: 160deg gradient + sage glow top-right +
+          // warm glow bottom-left.
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment(-0.55, -1),
+                  end: Alignment(0.55, 1),
+                  colors: [kBgGradA, kBgGradB],
+                ),
               ),
             ),
+          ),
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: const Alignment(0.85, -0.25),
+                  radius: 1.1,
+                  colors: [kAccentSoft, kAccentSoft.withAlpha(0)],
+                  stops: const [0, 0.55],
+                ),
+              ),
+            ),
+          ),
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: const Alignment(-0.85, 0.95),
+                  radius: 1.1,
+                  colors: [kWarmSoft, kWarmSoft.withAlpha(0)],
+                  stops: const [0, 0.5],
+                ),
+              ),
+            ),
+          ),
+          Column(
+            children: [
+              BigHeader(
+                title: title,
+                color: color,
+                speech: speech,
+                showBack: showBack,
+              ),
+              Expanded(
+                // Phone-first layout: on wide screens (web/desktop) keep content
+                // a comfortable phone-like column instead of stretching edge to edge.
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 480),
+                    child: body,
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -425,7 +483,7 @@ class ContentCard extends StatelessWidget {
     return Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: backgroundColor ?? kCard,
+        color: backgroundColor ?? kCardSoft,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: borderColor ?? kBorder, width: 1.2),
         boxShadow: [
