@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'app_update.dart';
 import 'appointments.dart';
 import 'settings.dart';
 import 'emergency.dart';
@@ -24,6 +25,7 @@ void main() async {
     await Store.instance.load();
     await SmsStore.instance.load();
     SmsStore.instance.checkMissedNow();
+    AppUpdate.instance.check();
     StepsStore.instance.init();
     Languages.instance.code = Store.instance.lang;
     Languages.instance.textScale = Store.instance.textScale;
@@ -755,6 +757,10 @@ class _TodayBento extends StatelessWidget {
           const SizedBox(height: 12),
         ],
 
+        // --- Update-available banner ---
+        _UpdateBanner(),
+        const SizedBox(height: 12),
+
         // --- Next-dose hero ---
         if (total > 0) ...[
           _NextDoseHero(
@@ -1459,3 +1465,62 @@ class _BottomNav extends StatelessWidget {
     );
   }
 
+
+
+// --- Update-available banner (appears on Today when a new release exists) ---
+class _UpdateBanner extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: AppUpdate.instance,
+      builder: (context, _) {
+        if (!AppUpdate.instance.updateAvailable) return const SizedBox.shrink();
+        return ContentCard(
+          borderColor: kWarning,
+          child: InkWell(
+            onTap: () {
+              tapFeedback();
+              AppUpdate.instance.openDownload();
+            },
+            borderRadius: BorderRadius.circular(16),
+            child: Row(
+              children: [
+                Icon(Icons.system_update_rounded, color: kWarning, size: 34),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        t(
+                          'New version ${AppUpdate.instance.latestVersion} is ready',
+                          'නව අනුවාදය ${AppUpdate.instance.latestVersion} සූදානම්',
+                          'புதிய பதிப்பு ${AppUpdate.instance.latestVersion} தயார்',
+                        ),
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: kText,
+                        ),
+                      ),
+                      Text(
+                        t(
+                          'Tap to download the update.',
+                          'යාවත්කාලීනය බාගැනීමට තට්ටු කරන්න.',
+                          'பதிவிறக்க தட்டவும்.',
+                          'Ketik untuk muat turun kemas kini.',
+                        ),
+                        style: TextStyle(fontSize: 15, color: kTextDim),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right_rounded, color: kTextDim, size: 30),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
