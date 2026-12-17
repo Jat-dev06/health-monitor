@@ -508,6 +508,12 @@ void main() {
     );
     Store.instance.history['2026-12-13'] = {'taken': 2, 'total': 2};
 
+    // Make the test surface tall enough that all seven day rows build
+    // (ListView only materializes visible children).
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
     await tester.pumpWidget(const MaterialApp(home: WeekPage()));
     await tester.pumpAndSettle();
 
