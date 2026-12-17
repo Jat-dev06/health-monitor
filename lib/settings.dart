@@ -4,6 +4,7 @@ import 'backup.dart';
 import 'l10n.dart';
 import 'notifications.dart';
 import 'pickers.dart';
+import 'sms.dart';
 import 'store.dart';
 import 'ui.dart';
 import 'widget_bridge.dart';
@@ -70,6 +71,10 @@ class _SettingsPageState extends State<SettingsPage> {
               ],
             ),
           ),
+          const SizedBox(height: 16),
+
+          // --- Care circle: SMS alerts via Twilio ---
+          _SmsAlertCard(),
           const SizedBox(height: 16),
 
           // --- Appearance: dark mode (auto / light / dark) ---
@@ -416,5 +421,158 @@ class _SettingsPageState extends State<SettingsPage> {
         color: kEmergency,
       );
     }
+  }
+}
+
+// --- Care circle: SMS alerts via Twilio, sent straight from the phone ---
+class _SmsAlertCard extends StatefulWidget {
+  @override
+  State<_SmsAlertCard> createState() => _SmsAlertCardState();
+}
+
+class _SmsAlertCardState extends State<_SmsAlertCard> {
+  late TextEditingController _sid;
+  late TextEditingController _token;
+  late TextEditingController _from;
+  late TextEditingController _recipients;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final sms = SmsStore.instance;
+    _sid = TextEditingController(text: sms.sid);
+    _token = TextEditingController(text: sms.token);
+    _from = TextEditingController(text: sms.from);
+    _recipients = TextEditingController(text: sms.recipients.join(', '));
+  }
+
+  Future<void> _save({bool test = false}) async {
+    final sms = SmsStore.instance;
+    sms.sid = _sid.text.trim();
+    sms.token = _token.text.trim();
+    sms.from = _from.text.trim();
+    sms.recipients = _recipients.text
+        .split(',')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    await sms.save();
+    if (!test) return;
+    setState(() => _busy = true);
+    final err = await sms.send(
+      t(
+        'My Health test message — SMS alerts are set up correctly.',
+        'My Health පරීක්ෂණ පණිවිඩය — SMS දැනුම්දීම් නිවැරදිව සකසා ඇත.',
+        'My Health சோதனை செய்தி — SMS அறிவிப்புகள் சரியாக அமைக்கப்பட்டுள்ளன.',
+        'Ujian My Health — amaran SMS disediakan dengan betul.',
+      ),
+    );
+    setState(() => _busy = false);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          err == null
+              ? t('Test message sent!', 'පණිවිඩය යවන ලදී!', 'செய்தி அனுப்பப்பட்டது!')
+              : t('Failed: $err', 'අසාර්ථකයි: $err', 'தோல்வி: $err'),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sms = SmsStore.instance;
+    return ContentCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.family_restroom_rounded, color: kInfo, size: 34),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  t('Family SMS alerts', 'පවුලේ SMS දැනුම්දීම්', 'குடும்ப SMS அறிவிப்புகள்'),
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    color: kText,
+                  ),
+                ),
+              ),
+              Switch(
+                value: sms.enabled,
+                onChanged: (v) async {
+                  tapFeedback();
+                  sms.enabled = v;
+                  await sms.save();
+                  setState(() {});
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            t(
+              'If a dose is missed, the family gets a text message. Needs a free Twilio account.',
+              'මාත්\u200dරාවක් මඟහැරුණහොත් පවුලට SMS එකක් එවයි. Twilio නොමිලේ ගිණුමක් අවශ්‍යයි.',
+              'டோஸ் தவறினால் குடும்பத்திற்கு SMS வரும். Twilio இலவச கணக்கு தேவை.',
+              'Jika dos terlepas, keluarga menerima SMS. Perlukan akaun Twilio percuma.',
+            ),
+            style: TextStyle(fontSize: 15, color: kTextDim),
+          ),
+          if (sms.enabled) ...[
+            const SizedBox(height: 12),
+            _field(_sid, t('Twilio Account SID (AC…)', 'Twilio Account SID (AC…)', 'Twilio Account SID (AC…)')),
+            const SizedBox(height: 10),
+            _field(_token, t('Twilio Auth Token', 'Twilio Auth Token', 'Twilio Auth Token'), obscure: true),
+            const SizedBox(height: 10),
+            _field(_from, t('Twilio number (From)', 'Twilio අංකය (From)', 'Twilio எண் (From)')),
+            const SizedBox(height: 10),
+            _field(
+              _recipients,
+              t('Family numbers, comma separated', 'පවුලේ අංක, කොමාවකින් වෙන් කරන්න', 'குடும்ப எண்கள், காமாவால் பிரிக்கவும்'),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: _busy ? null : () => _save(test: true),
+                    icon: Icon(Icons.send_rounded, size: 24),
+                    label: Text(
+                      t('Save & send test', 'සුරකින්න සහ පරීක්ෂාව', 'சேமி & சோதனை'),
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                    ),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: kInfo,
+                      foregroundColor: kOnAccent,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _field(TextEditingController c, String label, {bool obscure = false}) {
+    return TextField(
+      controller: c,
+      obscureText: obscure,
+      style: TextStyle(fontSize: 18, color: kText),
+      decoration: InputDecoration(
+        labelText: label,
+        labelStyle: TextStyle(fontSize: 15, color: kTextDim),
+        filled: true,
+        fillColor: kCard,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    );
   }
 }

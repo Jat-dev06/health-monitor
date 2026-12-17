@@ -15,12 +15,15 @@ import 'steps.dart';
 import 'store.dart';
 import 'ui.dart';
 import 'vitals.dart';
+import 'sms.dart';
 import 'widget_bridge.dart';
 
 void main() async {
   await runZonedGuarded(() async {
     WidgetsFlutterBinding.ensureInitialized();
     await Store.instance.load();
+    await SmsStore.instance.load();
+    SmsStore.instance.checkMissedNow();
     StepsStore.instance.init();
     Languages.instance.code = Store.instance.lang;
     Languages.instance.textScale = Store.instance.textScale;
@@ -165,6 +168,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       Store.instance.checkDayRollover().then((changed) {
         if (changed && mounted) setState(() {});
       });
+      SmsStore.instance.checkMissedNow();
     }
   }
 
