@@ -14,8 +14,11 @@ class MainActivity : FlutterActivity() {
             if (call.method == "updateNextDose") {
                 NextDoseWidgetProvider.updateAll(
                     this,
-                    call.argument<String>("title") ?: "My Health",
-                    call.argument<String>("body") ?: "",
+                    chip = call.argument<String>("chip") ?: "NEXT DOSE",
+                    headline = call.argument<String>("headline") ?: "",
+                    sub = call.argument<String>("sub") ?: "",
+                    time = call.argument<String>("time") ?: "",
+                    showChip = call.argument<Boolean>("showChip") ?: true,
                 )
                 result.success(null)
             } else {

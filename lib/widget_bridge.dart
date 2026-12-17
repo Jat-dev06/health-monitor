@@ -14,16 +14,38 @@ class WidgetBridge {
   static Future<void> pushNextDose() async {
     if (kIsWeb) return;
     try {
-      final next = Store.instance.paused
-          ? t(
-              'Trip mode — reminders paused.',
-              'සංචාර මාදිලිය — සිහිත්තම් නවතා ඇත.',
-              'பயண முறை — நினைவூட்டல்கள் நிறுத்தப்பட்டன.',
-            )
-          : _nextDose();
+      String chip = t('NEXT DOSE', 'ඊළඟ මාත්‍රාව', 'அடுத்த டோஸ்');
+      String headline;
+      String sub = '';
+      String time = '';
+      bool showChip = true;
+
+      if (Store.instance.paused) {
+        headline = t('Trip mode', 'සංචාර මාදිලිය', 'பயண முறை');
+        sub = t(
+          'Reminders paused.',
+          'සිහිත්තම් නවතා ඇත.',
+          'நினைவூட்டல்கள் நிறுத்தப்பட்டன.',
+        );
+        showChip = false;
+      } else {
+        final next = _nextDose();
+        if (next == null) {
+          headline = t('No medicines yet', 'තවම ඖෂධ නැත', 'இன்னும் மருந்து இல்லை');
+          showChip = false;
+        } else {
+          headline = next.$1;
+          time = next.$2;
+          sub = next.$3;
+        }
+      }
+
       await _channel.invokeMethod('updateNextDose', {
-        'title': t('My Health', 'මගේ සෞඛ්‍යය', 'என் சுகாதாரம்'),
-        'body': next ?? t('No medicines yet', 'තවම ඖෂධ නැත', 'இன்னும் மருந்து இல்லை'),
+        'chip': chip,
+        'headline': headline,
+        'sub': sub,
+        'time': time,
+        'showChip': showChip,
       });
     } on PlatformException {
       // Widget not present (e.g. web/emulator quirks) — ignore.
@@ -32,8 +54,9 @@ class WidgetBridge {
     }
   }
 
-  /// Earliest upcoming dose across all slots (today or tomorrow), or null.
-  static String? _nextDose() {
+  /// Earliest upcoming dose across all slots (today or tomorrow), or null:
+  /// (headline 'Evening • 6:00 PM', time '6:00 PM', medicine names).
+  static (String, String, String)? _nextDose() {
     final store = Store.instance;
     final meds = store.meds;
     if (meds.isEmpty) return null;
@@ -69,6 +92,10 @@ class WidgetBridge {
 
     final timeText = DateFormat('h:mm a').format(bestTime);
     final names = bestMeds.map((m) => m.name).join(', ');
-    return '${slotLabel(bestSlot)} • $timeText — $names';
+    return (
+      '${slotLabel(bestSlot)} • $timeText',
+      timeText,
+      names,
+    );
   }
 }
