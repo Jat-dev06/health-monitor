@@ -389,7 +389,16 @@ class BigPage extends StatelessWidget {
             speech: speech,
             showBack: showBack,
           ),
-          Expanded(child: body),
+          Expanded(
+            // Phone-first layout: on wide screens (web/desktop) keep content
+            // a comfortable phone-like column instead of stretching edge to edge.
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 540),
+                child: body,
+              ),
+            ),
+          ),
         ],
       ),
     );
