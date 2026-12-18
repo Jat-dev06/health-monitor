@@ -107,7 +107,9 @@ class _ChatPageState extends State<ChatPage> {
       'and always remind the user to ask their doctor or pharmacist about '
       'medicines. If the question sounds urgent (chest pain, trouble '
       'breathing, fainting, stroke signs), tell them to call emergency '
-      'services right away.',
+      'services right away. Write plain text only: no markdown, no asterisks, '
+      'no bullet symbols other than simple dashes. Keep replies under 150 '
+      'words.',
     );
     return b.toString();
   }
@@ -164,7 +166,7 @@ class _ChatPageState extends State<ChatPage> {
                 ],
               },
           ],
-          'generationConfig': {'temperature': 0.4, 'maxOutputTokens': 400},
+          'generationConfig': {'temperature': 0.4, 'maxOutputTokens': 900},
         }),
       );
       String reply;
@@ -200,7 +202,7 @@ class _ChatPageState extends State<ChatPage> {
         );
       }
       setState(() {
-        _messages.add(_ChatMsg(false, reply));
+        _messages.add(_ChatMsg(false, _cleanMarkdown(reply)));
         _waiting = false;
       });
       _scrollDown();
@@ -219,6 +221,11 @@ class _ChatPageState extends State<ChatPage> {
         _waiting = false;
       });
     }
+  }
+
+  /// Models sometimes emit markdown bold/italics; show plain text instead.
+  static String _cleanMarkdown(String s) {
+    return s.replaceAll('**', '').replaceAll('*', '').replaceAll('###', '').trim();
   }
 
   static Future<http.Response> postChat(Uri url, String body) async {
