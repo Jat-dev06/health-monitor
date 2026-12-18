@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import 'backup.dart';
+import 'chat.dart';
 import 'l10n.dart';
 import 'notifications.dart';
 import 'pickers.dart';
@@ -72,6 +73,10 @@ class _SettingsPageState extends State<SettingsPage> {
               ],
             ),
           ),
+          const SizedBox(height: 16),
+
+          // --- AI health assistant ---
+          _AiCard(),
           const SizedBox(height: 16),
 
           // --- Care circle: SMS alerts via Twilio ---
@@ -587,6 +592,107 @@ class _SmsAlertCardState extends State<_SmsAlertCard> {
         filled: true,
         fillColor: kCard,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    );
+  }
+}
+
+
+// --- AI health assistant: Gemini API key ---
+class _AiCard extends StatefulWidget {
+  @override
+  State<_AiCard> createState() => _AiCardState();
+}
+
+class _AiCardState extends State<_AiCard> {
+  late TextEditingController _key;
+
+  @override
+  void initState() {
+    super.initState();
+    _key = TextEditingController(text: AiStore.instance.apiKey);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ContentCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.smart_toy_rounded, color: kInfo, size: 34),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  t('Health assistant (AI)', 'සෞඛ්‍ය සහායක (AI)', 'சுகாதார உதவியாளர் (AI)'),
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    color: kText,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            t(
+              'Chat button on Today. Free key: aistudio.google.com → "Get API key".',
+              'Today හි චැට් බොත්තම. නොමිලේ යතුර: aistudio.google.com → "Get API key".',
+              'Today இல் அரட்டை பொத்தான். இலவச விசை: aistudio.google.com → "Get API key".',
+              'Butang sembang di Today. Kunci percuma: aistudio.google.com → "Get API key".',
+            ),
+            style: TextStyle(fontSize: 15, color: kTextDim),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _key,
+            obscureText: true,
+            style: TextStyle(fontSize: 18, color: kText),
+            decoration: InputDecoration(
+              labelText: t('Google AI API key', 'Google AI API යතුර', 'Google AI API விசை'),
+              labelStyle: TextStyle(fontSize: 15, color: kTextDim),
+              filled: true,
+              fillColor: kCard,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            onSubmitted: (_) async {
+              AiStore.instance.apiKey = _key.text.trim();
+              await AiStore.instance.save();
+            },
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: () async {
+                tapFeedback();
+                AiStore.instance.apiKey = _key.text.trim();
+                await AiStore.instance.save();
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        t('Key saved.', 'යතුර සුරකින ලදී.', 'விசை சேமிக்கப்பட்டது.'),
+                      ),
+                    ),
+                  );
+                }
+              },
+              icon: Icon(Icons.save_rounded, size: 24),
+              label: Text(
+                t('Save key', 'යතුර සුරකින්න', 'விசையை சேமி'),
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+              ),
+              style: FilledButton.styleFrom(
+                backgroundColor: kInfo,
+                foregroundColor: kOnAccent,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

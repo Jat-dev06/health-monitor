@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 
 import 'app_update.dart';
 import 'appointments.dart';
+import 'chat.dart';
 import 'settings.dart';
 import 'emergency.dart';
 import 'l10n.dart';
@@ -24,6 +25,7 @@ void main() async {
     WidgetsFlutterBinding.ensureInitialized();
     await Store.instance.load();
     await SmsStore.instance.load();
+    await AiStore.instance.load();
     SmsStore.instance.checkMissedNow();
     AppUpdate.instance.check();
     StepsStore.instance.init();
@@ -929,6 +931,23 @@ class _TodayHeader extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+          const SizedBox(width: 8),
+          IconButton.outlined(
+            onPressed: () {
+              tapFeedback();
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ChatPage()),
+              );
+            },
+            tooltip: t('Health assistant', 'සෞඛ්‍ය සහායක', 'சுகாதார உதவியாளர்'),
+            style: IconButton.styleFrom(
+              backgroundColor: tintOf(kInfo),
+              foregroundColor: kInfo,
+              side: BorderSide.none,
+            ),
+            icon: Icon(Icons.chat_bubble_rounded, size: 24),
           ),
           const SizedBox(width: 8),
           IconButton.outlined(
