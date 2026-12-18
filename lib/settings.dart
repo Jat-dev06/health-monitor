@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import 'backup.dart';
 import 'l10n.dart';
@@ -368,6 +369,20 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                 ),
               ],
+            ),
+          ),
+
+          // --- Version footer (pairs with the auto-update system) ---
+          const SizedBox(height: 28),
+          Center(
+            child: FutureBuilder<PackageInfo>(
+              future: PackageInfo.fromPlatform(),
+              builder: (context, snap) => Text(
+                snap.hasData
+                    ? 'My Health v${snap.data!.version}'
+                    : 'My Health',
+                style: TextStyle(fontSize: 14, color: kTextDim),
+              ),
             ),
           ),
         ],

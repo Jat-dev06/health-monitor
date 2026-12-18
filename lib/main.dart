@@ -151,16 +151,33 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
+class _HomePageState extends State<HomePage>
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
+  late final AnimationController _pop;
+  late final Animation<double> _popFade;
+  late final Animation<Offset> _popSlide;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Prototype's screen "pop": fade + small upward slide on tab change.
+    _pop = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 260),
+      value: 1,
+    );
+    _popFade = CurvedAnimation(parent: _pop, curve: Curves.easeOut);
+    _popSlide = Tween(
+      begin: const Offset(0, 0.02),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(parent: _pop, curve: Curves.easeOut));
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _pop.dispose();
     super.dispose();
   }
 
@@ -179,6 +196,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void _goTab(int i) {
     tapFeedback();
     setState(() => _tab = i);
+    _pop.forward(from: 0);
   }
 
   Future<void> _openAppointments() async {
@@ -254,8 +272,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     return Scaffold(
       backgroundColor: kBg,
       bottomNavigationBar: _BottomNav(tab: _tab, onChanged: _goTab),
-      body: IndexedStack(
-        index: _tab,
+      body: FadeTransition(
+        opacity: _popFade,
+        child: SlideTransition(
+          position: _popSlide,
+          child: IndexedStack(
+            index: _tab,
         children: [
           RefreshIndicator(
             onRefresh: () async {
@@ -290,6 +312,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           VitalsPage(showBack: false),
           SettingsPage(showBack: false),
         ],
+        ),
+        ),
       ),
     );
   }
@@ -826,7 +850,7 @@ class _TodayBento extends StatelessWidget {
                 borderRadius: BorderRadius.circular(20),
               ),
             ),
-            icon: Icon(Icons.emergency_rounded, size: 28),
+            icon: Icon(Icons.phone_rounded, size: 28),
             label: Text(
               t('Call for help', 'හදිසි උදව්', 'அவசர உதவி'),
               style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
