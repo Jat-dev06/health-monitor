@@ -144,7 +144,7 @@ class _ChatPageState extends State<ChatPage> {
     try {
       final url = Uri.parse(
         'https://generativelanguage.googleapis.com/v1beta/models/'
-        'gemini-2.0-flash:generateContent?key=$key',
+        'gemini-3.8-flash:generateContent?key=$key',
       );
       final history = _messages.length > 13
           ? _messages.sublist(_messages.length - 13)
